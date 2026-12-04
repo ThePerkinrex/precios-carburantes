@@ -92,6 +92,17 @@ impl Config {
             .clone()
             .unwrap_or_else(|| self.certs.ca.join("vapid.key"))
     }
+
+    pub fn public_url(&self) -> &str {
+        self.public_url.trim_end_matches('/')
+    }
+
+    pub fn no_cert_url(&self) -> &str {
+        self.no_cert_url
+            .as_deref()
+            .unwrap_or(&self.public_url)
+            .trim_end_matches('/')
+    }
 }
 
 #[derive(Debug, Deserialize, Clone)]
@@ -103,6 +114,11 @@ pub struct Config {
     /// Externally visible base URL (no trailing slash), used for invite links.
     #[serde(default = "public_url_default")]
     pub public_url: String,
+    /// Base URL (no trailing slash) of the site reachable without a client cert: invite links,
+    /// and the app's manifest and icons. A separate host so nginx can require the cert on
+    /// `public_url` for every connection. Defaults to `public_url`.
+    #[serde(default)]
+    pub no_cert_url: Option<String>,
     #[serde(default)]
     pub notifications: NotificationsConfig,
 }

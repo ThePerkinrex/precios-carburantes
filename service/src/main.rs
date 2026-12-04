@@ -5,7 +5,7 @@ use axum::{
     extract::{Path, State},
     http::{HeaderMap, Uri, header},
     middleware,
-    response::{Html, Redirect, Response},
+    response::{Html, IntoResponse, Redirect, Response},
     routing::get,
 };
 use database_access::{DEFAULT_DB_PATH, get_connection_manager};
@@ -101,11 +101,11 @@ fn run_invite_cli(args: &[String], config: &Config, pool: &DbPool) -> Result<(),
 }
 
 /// The files a browser fetches when installing the app (to the home screen or desktop): the
-/// manifest and the app's icons. Some (Firefox for Android) fetch them without the client cert,
-/// so they're served to anyone, like /enroll. Nothing in them is private. nginx lets the same
-/// paths through.
+/// manifest and the app's icons. Browsers fetch the manifest without credentials (so without the
+/// client cert), and some fetch the icons that way too, so they're served to anyone, like
+/// /enroll. Nothing in them is private. In production they're on the no-cert host (see
+/// `Config::no_cert_url`); nginx sends such requests to the app's host there.
 const INSTALL_FILES: &[&str] = &[
-    "manifest.webmanifest",
     "images/icon-192.png",
     "images/icon-512.png",
     "images/icon-maskable-512.png",
@@ -115,12 +115,77 @@ const INSTALL_FILES: &[&str] = &[
 ];
 
 fn install_files() -> Router<DbPool> {
-    INSTALL_FILES.iter().fold(Router::new(), |router, file| {
-        router.route(
-            &format!("/files/{file}"),
-            get(move || files::load_file(*file)),
-        )
-    })
+    INSTALL_FILES.iter().fold(
+        Router::new().route("/files/manifest.webmanifest", get(manifest)),
+        |router, file| {
+            router.route(
+                &format!("/files/{file}"),
+                get(move || files::load_file(*file)),
+            )
+        },
+    )
+}
+
+/// The manifest, with absolute URLs: the app's pages on `public_url`, its icons on
+/// `no_cert_url`. It can be fetched from either host (and redirected from one to the other), so
+/// relative URLs would resolve against the wrong one.
+async fn manifest(Extension(config): Extension<Arc<Config>>) -> Result<Response, AppError> {
+    let file = files::load_file("manifest.webmanifest").await?;
+    let bytes = axum::body::to_bytes(file.into_body(), usize::MAX)
+        .await
+        .map_err(|e| AppError::IO(std::io::Error::other(e)))?;
+    let mut manifest: serde_json::Value = serde_json::from_slice(&bytes)
+        .map_err(|e| AppError::IO(std::io::Error::other(e)))?;
+    absolutize_manifest(&mut manifest, config.public_url(), config.no_cert_url());
+    Ok((
+        [
+            (header::CONTENT_TYPE, "application/manifest+json"),
+            // Fetched in CORS mode, and from another origin when it's redirected to the no-cert
+            // host. Nothing in it is private.
+            (header::ACCESS_CONTROL_ALLOW_ORIGIN, "*"),
+        ],
+        manifest.to_string(),
+    )
+        .into_response())
+}
+
+fn absolutize_manifest(manifest: &mut serde_json::Value, app_url: &str, icons_url: &str) {
+    let absolute = |base: &str, value: &mut serde_json::Value| {
+        if let Some(path) = value.as_str().filter(|p| p.starts_with('/')) {
+            *value = format!("{base}{path}").into();
+        }
+    };
+    for key in ["id", "start_url", "scope"] {
+        if let Some(value) = manifest.get_mut(key) {
+            absolute(app_url, value);
+        }
+    }
+    if let Some(icons) = manifest.get_mut("icons").and_then(|i| i.as_array_mut()) {
+        for icon in icons {
+            if let Some(src) = icon.get_mut("src") {
+                absolute(icons_url, src);
+            }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::absolutize_manifest;
+
+    #[test]
+    fn manifest_urls_point_at_their_hosts() {
+        let mut manifest = serde_json::json!({
+            "start_url": "/files/index.html",
+            "scope": "/",
+            "icons": [{ "src": "/files/images/icon-192.png" }, { "src": "https://x/i.png" }],
+        });
+        absolutize_manifest(&mut manifest, "https://app", "https://open");
+        assert_eq!(manifest["start_url"], "https://app/files/index.html");
+        assert_eq!(manifest["scope"], "https://app/");
+        assert_eq!(manifest["icons"][0]["src"], "https://open/files/images/icon-192.png");
+        assert_eq!(manifest["icons"][1]["src"], "https://x/i.png");
+    }
 }
 
 async fn not_found() -> Result<Response, AppError> {

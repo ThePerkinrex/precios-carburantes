@@ -163,6 +163,7 @@
                 return;
             }
             const info = await response.json();
+            document.getElementById("home").href = info.app_url;
             status.textContent = t("Certificate for {user}, device \"{label}\".", { user: info.cn, label: info.label });
             document.getElementById("enroll").hidden = false;
         }

@@ -102,7 +102,7 @@ pub fn create_invite(
     info!("{created_by} created an invite for {cn}/{label}");
 
     Ok(Invite {
-        url: format!("{}/enroll/{token}", config.public_url.trim_end_matches('/')),
+        url: format!("{}/enroll/{token}", config.no_cert_url()),
         expires_at,
     })
 }
@@ -198,15 +198,22 @@ async fn enroll_page(Path(_token): Path<String>) -> Result<Response, AppError> {
 struct InviteInfo {
     cn: String,
     label: String,
+    /// Where the app is, for the page's link to it: the invite page is on another host.
+    app_url: String,
 }
 
 async fn invite_info(
     State(pool): State<DbPool>,
+    Extension(config): Extension<Arc<Config>>,
     Path(token): Path<String>,
 ) -> Result<Json<InviteInfo>, AppError> {
     let conn = pool.get()?;
     let (cn, label) = open_invite(&conn, &token)?;
-    Ok(Json(InviteInfo { cn, label }))
+    Ok(Json(InviteInfo {
+        cn,
+        label,
+        app_url: format!("{}/", config.public_url()),
+    }))
 }
 
 #[derive(Deserialize)]
