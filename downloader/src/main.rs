@@ -92,7 +92,31 @@ fn client() -> reqwest::Result<reqwest::blocking::Client> {
         .build()
 }
 
-fn fetch(client: &reqwest::blocking::Client, url: &str) -> reqwest::Result<ApiResponse> {
+/// Hosts of the Ministry's REST API, in order of preference. In December 2026 the API moved to
+/// energia.serviciosmin.gob.es (same paths and JSON) and the old host started answering 503.
+const API_HOSTS: [&str; 2] = [
+    "https://energia.serviciosmin.gob.es",
+    "https://sedeaplicaciones.minetur.gob.es",
+];
+
+/// Fetches `path` (starting with `/ServiciosRESTCarburantes/...`) from the first host that
+/// answers; returns the last host's error if none does.
+fn fetch(client: &reqwest::blocking::Client, path: &str) -> reqwest::Result<ApiResponse> {
+    let mut result = fetch_url(client, &format!("{}{path}", API_HOSTS[0]));
+    for host in &API_HOSTS[1..] {
+        match &result {
+            // A response that doesn't parse is a format change, not an unavailable host.
+            Err(e) if !e.is_decode() => {
+                eprintln!("{e}; probando {host}");
+                result = fetch_url(client, &format!("{host}{path}"));
+            }
+            _ => break,
+        }
+    }
+    result
+}
+
+fn fetch_url(client: &reqwest::blocking::Client, url: &str) -> reqwest::Result<ApiResponse> {
     client
         .get(url)
         .header(reqwest::header::ACCEPT, "application/json")
@@ -123,10 +147,10 @@ fn main_internal() -> Result<(), Box<dyn Error>> {
 
     // 2. Descargar Datos
     println!("Descargando datos de la API...");
-    let url = "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/";
+    let path = "/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/";
 
     let client = client()?;
-    let resp = fetch(&client, url)?;
+    let resp = fetch(&client, path)?;
 
     let num_estaciones = resp.lista_eess.len();
     if num_estaciones == 0 {

@@ -12,7 +12,7 @@ use database_access::{DEFAULT_DB_PATH, get_connection_manager};
 
 use crate::{ApiResponse, client, fetch};
 
-const HIST_URL: &str = "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestresHist/";
+const HIST_PATH: &str = "/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestresHist/";
 const DEFAULT_DELAY_SECS: u64 = 5;
 const RETRIES: u32 = 5;
 
@@ -90,10 +90,10 @@ fn fetch_retrying(
     day: NaiveDate,
     delay: Duration,
 ) -> Result<ApiResponse, Box<dyn Error>> {
-    let url = format!("{HIST_URL}{}", day.format("%d-%m-%Y"));
+    let path = format!("{HIST_PATH}{}", day.format("%d-%m-%Y"));
     let mut attempt = 0;
     loop {
-        match fetch(client, &url) {
+        match fetch(client, &path) {
             Ok(resp) => return Ok(resp),
             // A response that doesn't parse will be the same next time.
             Err(e) if attempt < RETRIES && !e.is_decode() => {
