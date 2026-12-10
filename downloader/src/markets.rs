@@ -52,8 +52,7 @@ pub fn run(args: &[String]) -> Result<(), Box<dyn Error>> {
         Some(d) => NaiveDate::parse_from_str(d, "%Y-%m-%d")?,
         None => Local::now().date_naive() - Days::new(UPDATE_DAYS),
     };
-    let manager = database_access::get_connection_manager(database_access::DEFAULT_DB_PATH)?;
-    let mut conn = r2d2::Pool::new(manager)?.get()?;
+    let mut conn = crate::open_db()?;
     update(&mut conn, &crate::client()?, from)
 }
 

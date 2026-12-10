@@ -8,9 +8,7 @@ use chrono::{Days, Local, NaiveDate, TimeZone};
 use rusqlite::{OptionalExtension, Result, Transaction, params};
 use std::{collections::HashMap, error::Error, thread, time::Duration, time::Instant};
 
-use database_access::{DEFAULT_DB_PATH, get_connection_manager};
-
-use crate::{ApiResponse, client, fetch};
+use crate::{ApiResponse, client, fetch, open_db};
 
 const HIST_PATH: &str = "/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestresHist/";
 const DEFAULT_DELAY_SECS: u64 = 5;
@@ -34,9 +32,7 @@ pub fn run(args: &[String]) -> Result<(), Box<dyn Error>> {
         return Err("Solo se pueden rellenar días ya terminados".into());
     }
 
-    let manager = get_connection_manager(DEFAULT_DB_PATH)?;
-    let pool = r2d2::Pool::new(manager)?;
-    let mut conn = pool.get()?;
+    let mut conn = open_db()?;
     let client = client()?;
 
     let mut day = from;

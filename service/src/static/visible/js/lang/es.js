@@ -300,8 +300,9 @@ export default {
 	"Fuel": "Combustible",
 	"Outlook": "Previsión",
 	"In": "En",
-	"Where the average price is heading, with the range it should stay in 8 times out of 10. Spain without Canarias, Ceuta and Melilla; on the chart, from the latest price.":
-		"Hacia dónde va el precio medio, con el margen en el que debería quedar 8 de cada 10 veces. España sin Canarias, Ceuta y Melilla; en el gráfico, desde el último precio.",
+	"Where the average price is heading, with the range it should stay in 8 times out of 10. Spain without Canarias, Ceuta and Melilla; on the chart, from the price it was made from.":
+		"Hacia dónde va el precio medio, con el margen en el que debería quedar 8 de cada 10 veces. España sin Canarias, Ceuta y Melilla; en el gráfico, desde el precio del que parte.",
+	"Not updated since {date}: there is no current forecast.": "Sin actualizar desde el {date}: no hay una previsión al día.",
 	"1 day": "1 día",
 	"{n} days": "{n} días",
 	"{name} forecast": "{name}, previsión",

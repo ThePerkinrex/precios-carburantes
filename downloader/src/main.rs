@@ -4,6 +4,7 @@ use serde::{Deserialize, Deserializer};
 use std::{collections::HashMap, error::Error, time::Instant};
 
 use database_access::{DEFAULT_DB_PATH, get_connection_manager};
+use r2d2_sqlite::SqliteConnectionManager;
 
 mod alerts;
 mod backfill;
@@ -138,10 +139,17 @@ fn upsert_rotulo(tx: &rusqlite::Transaction, id: i32, rotulo: &str, fecha: i64) 
     Ok(())
 }
 
+/// A connection that waits up to a minute for another writer (a backfill, another run, the
+/// site) before giving up: nobody waits on the downloader, and SQLite's default 5 s made a
+/// forecast fail behind a backfill day being stored.
+fn open_db() -> Result<r2d2::PooledConnection<SqliteConnectionManager>, Box<dyn Error>> {
+    let conn = r2d2::Pool::new(get_connection_manager(DEFAULT_DB_PATH)?)?.get()?;
+    conn.busy_timeout(std::time::Duration::from_secs(60))?;
+    Ok(conn)
+}
+
 fn main_internal() -> Result<(), Box<dyn Error>> {
-    let manager = get_connection_manager(DEFAULT_DB_PATH)?;
-    let pool = r2d2::Pool::new(manager)?;
-    let mut conn = pool.get()?;
+    let mut conn = open_db()?;
 
     let start = Instant::now();
 

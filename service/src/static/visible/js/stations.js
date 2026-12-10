@@ -13,6 +13,14 @@ const MAX_GAP_MS = DAY_MS;
 // updating them: the map can hide it, and its popup says so.
 const STALE_DAYS = 7;
 const STALE_STORAGE_KEY = "hideStaleStations";
+// Forecasts made longer ago than this are out of date (the downloader's runs
+// have failed since), so the app shows none rather than old advice.
+const FORECAST_MAX_AGE_MS = 2 * DAY_MS;
+
+/** Whether forecasts from the end of day `origen` ("2026-12-02") are recent enough to show. */
+export function forecastIsCurrent(origen, now = Date.now()) {
+	return now - parseFecha(`${origen} 23:59:59`).getTime() < FORECAST_MAX_AGE_MS;
+}
 
 // When the station's prices last changed, if that's STALE_DAYS or more ago.
 export function staleSince(eess) {
@@ -332,13 +340,14 @@ async function loadForecasts(eess) {
 	if (stationForecasts.has(eess.id)) return;
 	try {
 		const response = await fetch(`/api/${eess.id}/forecast`);
-		stationForecasts.set(eess.id, response.ok ? await response.json() : []);
+		const rows = response.ok ? await response.json() : [];
+		stationForecasts.set(eess.id, rows.filter((f) => forecastIsCurrent(f.origen)));
 	} catch (e) {
 		console.error("Couldn't load the forecast", e);
 	}
 }
 
-/** The station's forecasts (see /api/{id}/forecast), loading them if needed. */
+/** The station's current forecasts (see /api/{id}/forecast), loading them if needed. */
 export async function forecastsFor(eess) {
 	await loadForecasts(eess);
 	return stationForecasts.get(eess.id) ?? [];

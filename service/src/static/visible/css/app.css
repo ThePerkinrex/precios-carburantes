@@ -781,6 +781,10 @@ select {
 	white-space: normal;
 }
 
+.outlook-stale {
+	font-weight: 600;
+}
+
 /* The outlook's "Why?": each part of a forecast as a bar from the middle,
    right for up and left for down, on one scale for both fuels. */
 .why {

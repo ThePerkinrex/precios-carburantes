@@ -29,8 +29,7 @@ const REFIT_DAYS: i64 = 7;
 const NET_REWRITE_DAYS: u64 = 30;
 
 pub fn run(args: &[String]) -> Result<(), Box<dyn Error>> {
-    let manager = database_access::get_connection_manager(database_access::DEFAULT_DB_PATH)?;
-    let mut conn = r2d2::Pool::new(manager)?.get()?;
+    let mut conn = crate::open_db()?;
     match args.first().map(String::as_str) {
         Some("fit") => fit(&mut conn)?,
         None => {}

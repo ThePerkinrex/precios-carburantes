@@ -1,6 +1,6 @@
 import { getUserState } from "./api.js";
 import { MyStations } from "./my_stations.js";
-import { advice, escapeHtml, forecastsFor, priceDigits } from "./stations.js";
+import { advice, escapeHtml, forecastIsCurrent, forecastsFor, priceDigits } from "./stations.js";
 import { LOCALE, t } from "./i18n.js";
 import { renderNav } from "./nav.js";
 import { formatDate, formatDateTime, parseFecha } from "./dates.js";
@@ -32,6 +32,7 @@ const taxNext = document.getElementById("taxNext");
 const taxSummary = document.getElementById("taxSummary");
 const outlookCard = document.getElementById("outlookCard");
 const outlookTable = document.getElementById("outlookTable");
+const outlookStale = document.getElementById("outlookStale");
 const whyBox = document.getElementById("whyBox");
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -272,10 +273,21 @@ if (window.matchMedia("(min-width: 720px)").matches) {
 }
 
 // The forecast's table: each fuel's expected change and 80 % range, a row
-// per horizon (two columns fit a phone).
-function renderOutlook(forecasts) {
-	outlookCard.hidden = !forecasts.length;
-	if (!forecasts.length) return;
+// per horizon (two columns fit a phone). `all` are the latest forecasts and
+// `forecasts` those still current: without any, a note says how old they are.
+function renderOutlook(all, forecasts) {
+	outlookCard.hidden = !all.length;
+	if (!all.length) return;
+	const stale = !forecasts.length;
+	outlookStale.hidden = !stale;
+	outlookTable.closest(".table-scroll").hidden = stale;
+	if (stale) {
+		const made = all.map((f) => f.origen).sort().at(-1);
+		outlookStale.textContent = t("Not updated since {date}: there is no current forecast.", {
+			date: formatDate(parseFecha(`${made} 00:00:00`)),
+		});
+		return;
+	}
 	const horizons = [...new Set(forecasts.map((f) => f.horizonte))].sort((a, b) => a - b);
 	const fuels = Object.keys(FUELS).filter((fuel) => forecasts.some((f) => f.combustible === fuel));
 	outlookTable.tHead.rows[0].replaceChildren(
@@ -342,10 +354,11 @@ async function update() {
 		if (id !== requestId) return;
 		const active = histories[state.active];
 		renderBoard(board, active, areaName(activeArea().key), { baseline: "start" });
-		renderChart(histories, forecasts);
+		const current = forecasts.filter((f) => forecastIsCurrent(f.origen));
+		renderChart(histories, current);
 		renderTable(histories);
-		renderOutlook(forecasts);
-		renderWhy(whyBox, forecasts, { gasolina_95: G95, gasoleo_a: DIESEL });
+		renderOutlook(forecasts, current);
+		renderWhy(whyBox, current, { gasolina_95: G95, gasoleo_a: DIESEL });
 		renderWeekdays(weekdayHistory ?? active);
 	} catch (err) {
 		if (id !== requestId) return;
@@ -487,17 +500,19 @@ function renderChart(histories, forecasts) {
 		if (dashed.data.every(({ y }, i) => y == null || Math.abs(y - solid.data[i].y) < 1e-9)) return [solid, ...lines];
 		return [solid, { ...dashed, group: label, borderWidth: 1.5, borderDash: [6, 4], untaxed: true }, ...lines];
 	};
-	// The forecast as a dotted line from the latest price, over its 80 % range.
+	// The forecast as a dotted line over its 80 % range, from the price it was
+	// made from: the last one by the end of its origin day, which is the latest
+	// unless snapshots came in after it.
 	const forecastLines = (label, history, fuel, color) => {
 		const rows = shownForecasts.filter((f) => f.combustible === fuel);
-		const latest = history.findLast((p) => p[fuel] != null);
-		if (!rows.length || !latest) return [];
-		const anchor = snapshots.findIndex(([fecha]) => fecha === latest.fecha);
+		const base = history.findLast((p) => p[fuel] != null && p.date.getTime() <= origin);
+		if (!rows.length || !base) return [];
+		const anchor = snapshots.findIndex(([fecha]) => fecha === base.fecha);
 		const points = (change) => [
-			...snapshots.map(([, date], k) => ({ x: date.getTime(), y: k === anchor ? latest[fuel] : null })),
+			...snapshots.map(([, date], k) => ({ x: date.getTime(), y: k === anchor ? base[fuel] : null })),
 			...ahead.map((x, k) => {
 				const row = rows.find((r) => r.horizonte === horizons[k]);
-				return { x, y: row ? latest[fuel] + change(row) : null };
+				return { x, y: row ? base[fuel] + change(row) : null };
 			}),
 		];
 		const shared = { group: label, spanGaps: true, pointRadius: 0, pointHitRadius: 12, tension: 0, forecast: true };
