@@ -121,7 +121,7 @@ const OSRM_MIN_INTERVAL: Duration = Duration::from_secs(1);
 
 /// Must be called with `OSRM_LAST_REQUEST` held (see `find_routes`).
 async fn query_osrm(waypoints: &[Waypoint]) -> Result<RouteOSRMResponse, RouteError> {
-    const BASE_URI: &str = "http://router.project-osrm.org/route/v1/driving/";
+    const BASE_URI: &str = "https://router.project-osrm.org/route/v1/driving/";
     let url = format!(
         "{BASE_URI}{}?annotations=distance,duration&overview=full&alternatives=3",
         waypoints
@@ -161,6 +161,11 @@ async fn query_osrm(waypoints: &[Waypoint]) -> Result<RouteOSRMResponse, RouteEr
     Ok(parsed)
 }
 
+/// OSRM's car profile is steadily slow on long trips: over ten of them across
+/// Spain it took 4-11% longer than Google Maps without traffic. This factor
+/// brings the average error from 7.3% to 1.6% (see issue #14).
+const OSRM_DURATION_FACTOR: f64 = 0.93;
+
 /// What a list of routes shows about one of them.
 #[derive(Debug, Serialize)]
 pub struct RouteSummary {
@@ -172,6 +177,20 @@ pub struct RouteSummary {
 }
 
 impl RouteOSRMResponse {
+    /// Applies `OSRM_DURATION_FACTOR` to the totals and to every segment (which
+    /// give the arrival time at each station).
+    fn correct_durations(&mut self) {
+        for route in &mut self.routes {
+            route.duration *= OSRM_DURATION_FACTOR;
+            for leg in &mut route.legs {
+                leg.duration *= OSRM_DURATION_FACTOR;
+                for duration in &mut leg.annotation.duration {
+                    *duration *= OSRM_DURATION_FACTOR;
+                }
+            }
+        }
+    }
+
     /// Every alternative's summary, in order.
     pub fn summaries(&self) -> Vec<RouteSummary> {
         (0..self.routes.len())
@@ -191,6 +210,8 @@ impl RouteOSRMResponse {
     }
 }
 
+/// Routes are stored as OSRM sent them and their durations corrected here, so
+/// the correction also reaches the ones stored before it, and can change.
 pub fn load_route(conn: &Connection, hash: &str) -> Result<Option<RouteOSRMResponse>, RouteError> {
     let data: Option<String> = conn
         .query_one(
@@ -200,7 +221,12 @@ pub fn load_route(conn: &Connection, hash: &str) -> Result<Option<RouteOSRMRespo
         )
         .optional()?;
 
-    Ok(data.map(|data| serde_json::from_str(&data)).transpose()?)
+    let mut route: Option<RouteOSRMResponse> =
+        data.map(|data| serde_json::from_str(&data)).transpose()?;
+    if let Some(route) = &mut route {
+        route.correct_durations();
+    }
+    Ok(route)
 }
 
 /// Removes a route from the user's search history. They keep access only if
@@ -391,4 +417,49 @@ pub fn get_router() -> Router<DbPool> {
         .route("/{hash}", get(get_routes).delete(forget_search))
         .route("/{hash}/{route_idx}", get(get_route))
         .nest("/{hash}/{route_idx}/prices", prices::get_router())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn load_route_corrects_every_duration_but_no_distance() {
+        let conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch("CREATE TABLE routes (hash TEXT PRIMARY KEY, data TEXT NOT NULL)")
+            .unwrap();
+        let data = r#"{
+            "code": "Ok",
+            "routes": [{
+                "geometry": "",
+                "duration": 300.0,
+                "distance": 5000.0,
+                "legs": [{
+                    "duration": 300.0,
+                    "distance": 5000.0,
+                    "annotation": { "distance": [2000.0, 3000.0], "duration": [100.0, 200.0] }
+                }]
+            }],
+            "waypoints": []
+        }"#;
+        conn.execute("INSERT INTO routes VALUES ('h', ?1)", params![data])
+            .unwrap();
+
+        // Twice: loading doesn't change what is stored.
+        for _ in 0..2 {
+            let loaded = load_route(&conn, "h").unwrap().unwrap();
+            let close = |a: f64, b: f64| assert!((a - b).abs() < 1e-9, "{a} != {b}");
+
+            let summary = loaded.summary(0).unwrap();
+            close(summary.duration, 300.0 * OSRM_DURATION_FACTOR);
+            close(summary.distance, 5000.0);
+
+            let leg = &loaded.routes[0].legs[0];
+            close(leg.duration, 300.0 * OSRM_DURATION_FACTOR);
+            close(leg.annotation.duration[0], 100.0 * OSRM_DURATION_FACTOR);
+            close(leg.annotation.duration[1], 200.0 * OSRM_DURATION_FACTOR);
+            assert_eq!(leg.annotation.distance, [2000.0, 3000.0]);
+        }
+        assert!(load_route(&conn, "missing").unwrap().is_none());
+    }
 }
