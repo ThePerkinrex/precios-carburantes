@@ -34,6 +34,7 @@ import { createTripAlternativesPanel } from "./trip_alternatives.js";
 import { MyStations } from "./my_stations.js";
 import { arrivalTime, planStops, statusAt } from "./fuel_planner.js";
 import { LOCALE, t } from "./i18n.js";
+import { addTiles } from "./tiles.js";
 
 const STATUS_TEXT = {
 	open: t("open"),
@@ -88,11 +89,7 @@ async function load() {
 	addMenuControl(map, state, null);
 	L.control.zoom().addTo(map);
 
-	L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-		maxZoom: 19,
-		attribution:
-			'&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-	}).addTo(map);
+	addTiles(map);
 
 	route_data = await route_data;
 

@@ -5,6 +5,7 @@ import { addMenuControl } from "./map_menu.js";
 import { addRouteControl } from "./route.js";
 import { createStationsLayer } from "./stations.js";
 import { MyStations } from "./my_stations.js";
+import { addTiles } from "./tiles.js";
 
 let marker = undefined;
 
@@ -56,7 +57,7 @@ function onLocationFound(map, e) {
 			}),
 			circle: L.circle(e.latlng, {
 				radius,
-				color: "#2563eb",
+				color: "var(--accent)",
 				weight: 1,
 				opacity: 0.4,
 				fillOpacity: 0.08,
@@ -89,11 +90,7 @@ async function load() {
 	addMenuControl(map, state);
 	L.control.zoom().addTo(map);
 
-	L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
-		maxZoom: 19,
-		attribution:
-			'&copy; <a href="http://www.openstreetmap.org/copyright">OpenStreetMap</a>',
-	}).addTo(map);
+	addTiles(map);
 
 	map.on("locationfound", (x) => {
 		map.off("locationfound");

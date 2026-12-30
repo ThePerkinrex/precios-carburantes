@@ -1,4 +1,4 @@
-// Settings: the UI language, the car profile the route planner uses and
+// Settings: the UI language, the theme (theme.js), the car profile the route planner uses and
 // (settings_notifications.js) notifications.
 
 import { getUserState, updateCar, updateLanguage } from "./api.js";
@@ -9,6 +9,8 @@ import "./settings_notifications.js";
 
 const languageGroup = document.getElementById("language");
 const languageMessage = document.getElementById("languageMessage");
+const themeGroup = document.getElementById("theme");
+const themeMessage = document.getElementById("themeMessage");
 const carForm = document.getElementById("carForm");
 const carMessage = document.getElementById("carMessage");
 
@@ -25,6 +27,11 @@ let state;
 function showLanguage() {
 	const value = state.language ?? "";
 	for (const input of languageGroup.querySelectorAll("input")) input.checked = input.value === value;
+}
+
+function showTheme() {
+	const value = window.theme.chosen() ?? "";
+	for (const input of themeGroup.querySelectorAll("input")) input.checked = input.value === value;
 }
 
 // Unset fields show the planner's default as a placeholder and stay unset.
@@ -71,6 +78,12 @@ languageGroup.addEventListener("change", async (event) => {
 	}
 });
 
+themeGroup.addEventListener("change", (event) => {
+	const saved = window.theme.choose(event.target.value || null);
+	themeMessage.textContent = saved ? t("Saved.") : t("This browser doesn't let the site save it.");
+	if (!saved) showTheme();
+});
+
 carForm.addEventListener("submit", async (event) => {
 	event.preventDefault();
 	const car = readCar();
@@ -89,6 +102,7 @@ carForm.addEventListener("submit", async (event) => {
 	}
 });
 
+showTheme();
 state = await getUserState();
 renderNav(document.getElementById("nav"), state, "settings");
 showLanguage();

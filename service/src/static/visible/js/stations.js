@@ -3,6 +3,7 @@ import { getStatus, formatOpenCloseDate } from "./schedules.js";
 import { updateFilter } from "./api.js";
 import { fitToScreen, onlyOneOpen } from "./map_panels.js";
 import { t } from "./i18n.js";
+import "./theme_charts.js";
 import { gapSegment, timeAxis } from "./time_axis.js";
 import { averageBadge, provinceAverages } from "./area_average.js";
 
@@ -54,8 +55,6 @@ function saveHideStale(hide) {
 }
 
 // Same colours as the --g95 / --diesel tokens (map_base.css), for Chart.js.
-export const G95_COLOR = "#16a34a";
-export const DIESEL_COLOR = "#1f2937";
 
 // Prices always show 3 decimal places (e.g. 1.5 -> "1.500").
 export function formatPrice(price) {
@@ -401,11 +400,10 @@ async function drawHistoryChart(eess) {
 	}
 	if (!chart.isConnected) return; // the popup was closed meanwhile
 
-	const line = (label, key, color) => ({
+	const line = (label, key, tint) => ({
 		label,
 		data: history.map((x) => ({ x: parseFecha(x.fecha).getTime(), y: x[key] })),
-		borderColor: color,
-		backgroundColor: color,
+		tint,
 		borderWidth: 2,
 		pointRadius: 0,
 		pointHoverRadius: 4,
@@ -418,8 +416,8 @@ async function drawHistoryChart(eess) {
 		type: "line",
 		data: {
 			datasets: [
-				line("Gasolina 95", "gasolina_95", G95_COLOR),
-				line("Gasóleo A", "gasoleo_a", DIESEL_COLOR),
+				line("Gasolina 95", "gasolina_95", "--g95"),
+				line("Gasóleo A", "gasoleo_a", "--diesel"),
 			],
 		},
 		options: {
@@ -442,14 +440,12 @@ async function drawHistoryChart(eess) {
 					min: from.getTime(),
 					max: Date.now(),
 					grid: { display: false },
-					ticks: { color: "#6b7280", font: { size: 10 } },
+					ticks: { font: { size: 10 } },
 				}),
 				y: {
-					grid: { color: "#e5e7eb" },
 					border: { display: false },
 					ticks: {
 						maxTicksLimit: 4,
-						color: "#6b7280",
 						font: { size: 10 },
 						callback: (v) => v.toFixed(3),
 					},

@@ -44,8 +44,9 @@ function select(group, attr, current) {
 	for (const button of group.querySelectorAll("button")) button.setAttribute("aria-checked", button.dataset[attr] === current);
 }
 
-// Sets the card up; `colors` are the fuels' line colours and `muted` Brent's.
-export function initWholesale(card, { colors, muted }) {
+// Sets the card up; `tints` are the fuels' line colours and `muted` Brent's, as CSS
+// variables (theme_charts.js).
+export function initWholesale(card, { tints, muted }) {
 	const fuelGroup = card.querySelector("#wholesaleFuel");
 	const rangeGroup = card.querySelector("#wholesaleRange");
 	const canvas = card.querySelector("canvas");
@@ -64,7 +65,7 @@ export function initWholesale(card, { colors, muted }) {
 		if (id !== request) return;
 		card.hidden = !days.some((d) => d[FUTURES[state.fuel]] != null);
 		if (card.hidden) return;
-		render(canvas, days, colors[state.fuel], muted);
+		render(canvas, days, tints[state.fuel], muted);
 	}
 
 	fuelGroup.addEventListener("click", (event) => {
@@ -82,7 +83,7 @@ export function initWholesale(card, { colors, muted }) {
 	draw();
 }
 
-function render(canvas, days, color, muted) {
+function render(canvas, days, tint, muted) {
 	if (chart) chart.destroy();
 	const fuel = state.fuel;
 	const xs = days.map((d) => parseDay(d.fecha).getTime());
@@ -97,13 +98,12 @@ function render(canvas, days, color, muted) {
 		segment: gapSegment(MAX_GAP),
 		...style,
 	});
-	const pump = series(t("Pump price before taxes"), (d) => d[`neto_${fuel}`], { borderColor: color, backgroundColor: color });
+	const pump = series(t("Pump price before taxes"), (d) => d[`neto_${fuel}`], { tint });
 	const futures = series(t("New York futures"), (d) => d[FUTURES[fuel]], {
-		borderColor: color,
-		backgroundColor: color,
+		tint,
 		borderDash: [6, 4],
 	});
-	const brent = series(t("Brent crude"), (d) => d.brent, { borderColor: muted, backgroundColor: muted, borderWidth: 1.5 });
+	const brent = series(t("Brent crude"), (d) => d.brent, { tint: muted, borderWidth: 1.5 });
 	const datasets = [pump, futures, brent];
 	const euros = (v) => `${v.toFixed(3)} €/L`;
 	const days_ = RANGES[state.range];

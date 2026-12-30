@@ -1,0 +1,136 @@
+/* Design tokens, light and dark. Every page loads this before its other
+   styles. js/theme.js sets data-theme on <html> before the page draws: the
+   theme chosen in Settings, or the system's. */
+
+:root {
+	color-scheme: light;
+
+	--paper: #eef1f5;
+	--surface: #ffffff;
+	--surface-muted: #f3f4f6;
+	--ink: #1f2937;
+	--muted: #6b7280;
+	--faint: #9ca3af;
+	--line: #e5e7eb;
+	--accent: #2563eb;
+	/* Text on --accent, --up or --down. */
+	--accent-ink: #ffffff;
+	--up: #dc2626;
+	--down: #16a34a;
+	/* The same two for small text. */
+	--up-ink: #b91c1c;
+	--down-ink: #15803d;
+	--star: #d97706;
+
+	/* Tinted boxes and pills, and the text on them. */
+	--ok-bg: #dcfce7;
+	--ok-ink: #166534;
+	--info-bg: #dbeafe;
+	--info-ink: #1e40af;
+	--warn-bg: #fef3c7;
+	--warn-ink: #92400e;
+	--warn-line: #f0c75e;
+	--soon-bg: #ffedd5;
+	--soon-ink: #9a3412;
+	--bad-bg: #fee2e2;
+	--bad-ink: #991b1b;
+	--bad-line: #fecaca;
+
+	/* The price board, after the price signs outside Spanish petrol stations:
+	   dark in both themes. */
+	--board: #15233a;
+	--board-line: #2a3b57;
+	--board-text: #c9d3e3;
+	--led: #ffbb33;
+
+	/* Pump nozzle colours: green for unleaded, black for diesel. */
+	--g95: #16a34a;
+	--diesel: #1f2937;
+
+	/* Compared areas and saved stations, in slot order (validated for
+	   colour-vision deficiency, on each theme's --surface). */
+	--series-1: #2a78d6;
+	--series-2: #eb6834;
+	--series-3: #1baf7a;
+	--series-4: #eda100;
+	--series-5: #e87ba4;
+	--series-6: #008300;
+	--series-7: #6250d6;
+	--series-8: #e34948;
+
+	/* A search's alternative routes on the map. */
+	--route-1: #2563eb;
+	--route-2: #f97316;
+	--route-3: #16a34a;
+	--route-4: #9333ea;
+	--route-5: #dc2626;
+
+	/* The ring around the map's clusters. */
+	--halo: #15233a;
+
+	--radius: 16px;
+	--radius-sm: 10px;
+	--radius-pill: 999px;
+	--shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+	--shadow-strong: 0 6px 20px rgba(0, 0, 0, 0.18);
+	--font: system-ui, -apple-system, "Segoe UI", sans-serif;
+	--font-sign: "Barlow Condensed", "Arial Narrow", var(--font);
+}
+
+:root[data-theme="dark"] {
+	color-scheme: dark;
+
+	--paper: #0f1419;
+	--surface: #1b222c;
+	--surface-muted: #27303c;
+	--ink: #e5e9f0;
+	--muted: #9aa5b5;
+	--faint: #7b8696;
+	--line: #333d4b;
+	--accent: #6ea8fe;
+	--accent-ink: #0b1524;
+	--up: #f87171;
+	--down: #4ade80;
+	--up-ink: #fca5a5;
+	--down-ink: #86efac;
+	--star: #fbbf24;
+
+	--ok-bg: #143a26;
+	--ok-ink: #86efac;
+	--info-bg: #1c3557;
+	--info-ink: #a9cbff;
+	--warn-bg: #3d2f0f;
+	--warn-ink: #fcd34d;
+	--warn-line: #7a5c17;
+	--soon-bg: #45260f;
+	--soon-ink: #fdba74;
+	--bad-bg: #451c1f;
+	--bad-ink: #fca5a5;
+	--bad-line: #7f2d32;
+
+	/* Bluer than --surface, so the board still stands out. */
+	--board: #1a2f52;
+	--board-line: #34496d;
+
+	--diesel: #cbd5e1;
+
+	--series-1: #3987e5;
+	--series-2: #d95926;
+	--series-3: #199e70;
+	--series-4: #c98500;
+	--series-5: #d55181;
+	--series-6: #008300;
+	--series-7: #9085e9;
+	--series-8: #e66767;
+
+	--route-1: #60a5fa;
+	--route-2: #fb923c;
+	--route-3: #4ade80;
+	--route-4: #c084fc;
+	--route-5: #f87171;
+
+	--halo: #c9d3e3;
+
+	--shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
+	--shadow-strong: 0 6px 20px rgba(0, 0, 0, 0.55);
+}

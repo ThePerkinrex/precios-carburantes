@@ -1,5 +1,5 @@
 /* Menu (links to the other pages) on the map pages: map_menu.js.
-   Tokens and the button (.map-button) are in map_base.css. */
+   The button (.map-button) is in map_base.css. */
 
 /* ---------- Menu (links to the other pages), top-left above the zoom ---------- */
 /* Above the zoom control (a later sibling at Leaflet's z-index 800), so the
@@ -17,8 +17,8 @@
 	width: 10px;
 	height: 10px;
 	border-radius: 50%;
-	background: var(--route-danger);
-	box-shadow: 0 0 0 2px var(--route-surface);
+	background: var(--up);
+	box-shadow: 0 0 0 2px var(--surface);
 }
 
 .map-menu-badge[hidden],
@@ -35,28 +35,28 @@
 	z-index: 1;
 	width: min(280px, calc(100vw - 24px));
 	padding: 8px;
-	background: var(--route-surface);
-	border: 1px solid var(--route-border);
-	border-radius: var(--route-radius-lg);
-	box-shadow: var(--route-shadow-strong);
-	font-family: var(--route-font);
+	background: var(--surface);
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	box-shadow: var(--shadow-strong);
+	font-family: var(--font);
 	font-size: 0.95rem;
-	color: var(--route-text);
+	color: var(--ink);
 }
 
 .map-menu-user {
 	padding: 6px 10px 8px;
 	font-weight: 600;
-	border-bottom: 1px solid var(--route-border);
+	border-bottom: 1px solid var(--line);
 	margin-bottom: 4px;
 }
 
 .map-menu-warning {
 	margin: 4px 0;
 	padding: 8px 10px;
-	border-radius: var(--route-radius-md);
-	background: #fef2f2;
-	color: var(--route-danger);
+	border-radius: var(--radius-sm);
+	background: var(--bad-bg);
+	color: var(--bad-ink);
 	font-size: 0.85rem;
 }
 
@@ -76,12 +76,12 @@
 	align-items: center;
 	min-height: 44px;
 	padding: 0 10px;
-	border-radius: var(--route-radius-md);
-	color: var(--route-text);
+	border-radius: var(--radius-sm);
+	color: var(--ink);
 	text-decoration: none;
 }
 
 .leaflet-container .map-menu-links a:hover,
 .leaflet-container .map-menu-links a:active {
-	background: var(--route-surface-muted);
+	background: var(--surface-muted);
 }

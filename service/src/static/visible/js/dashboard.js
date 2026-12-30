@@ -8,6 +8,7 @@ import { formatEuros } from "./money.js";
 import { gapSegment, timeAxis } from "./time_axis.js";
 import { getPriceHistory, renderBoard } from "./price_board.js";
 import { renderWhy } from "./forecast_why.js";
+import { themeColor } from "./theme_charts.js";
 import { initWholesale } from "./wholesale_chart.js";
 import { SETTLE_DAYS, TAXES_PAGE, anyCutBetween, loadFuelTaxes, nextTaxChange, settling, taxChanges, untaxedPrice } from "./fuel_taxes.js";
 
@@ -64,18 +65,13 @@ const WEEKDAYS = [0, 1, 2, 3, 4, 5, 6].map((d) =>
 	new Date(2024, 0, 1 + d).toLocaleDateString(LOCALE, { weekday: "short" }),
 );
 
-// Same colours as the board's nozzle chips (see app.css); compared areas
-// take the --series-* colours, one per slot.
-const style = getComputedStyle(document.documentElement);
-const css = (name) => style.getPropertyValue(name).trim();
-const G95 = css("--g95");
-const DIESEL = css("--diesel");
-const INK = css("--ink");
-const MUTED = css("--muted");
-const PAPER = css("--paper");
-const SERIES = [1, 2, 3, 4].map((n) => css(`--series-${n}`));
-Chart.defaults.font.family = css("--font");
-Chart.defaults.color = css("--muted");
+// CSS variables (theme.css): the fuels take the nozzle colours, compared areas
+// the --series-* ones, one per slot.
+const G95 = "--g95";
+const DIESEL = "--diesel";
+const INK = "--ink";
+const SERIES = [1, 2, 3, 4].map((n) => `--series-${n}`);
+Chart.defaults.font.family = themeColor("--font");
 
 let fuelChart;
 let weekdayChart;
@@ -206,7 +202,7 @@ function renderChips() {
 		...state.areas.map((area, i) => {
 			const li = document.createElement("li");
 			li.className = "chip";
-			li.style.setProperty("--swatch", SERIES[area.slot]);
+			li.style.setProperty("--swatch", `var(${SERIES[area.slot]})`);
 			li.innerHTML = `<button type="button" class="chip-name"></button><button type="button" class="chip-remove">✕</button>`;
 			const name = li.querySelector(".chip-name");
 			name.textContent = areaName(area.key);
@@ -296,7 +292,7 @@ function renderOutlook(all, forecasts) {
 			const th = document.createElement("th");
 			th.scope = "col";
 			th.innerHTML = `<span class="swatch"></span><span></span>`;
-			th.querySelector(".swatch").style.background = fuel === "gasolina_95" ? G95 : DIESEL;
+			th.querySelector(".swatch").style.background = `var(${fuel === "gasolina_95" ? G95 : DIESEL})`;
 			th.lastChild.textContent = FUELS[fuel].name;
 			return th;
 		}),
@@ -358,7 +354,7 @@ async function update() {
 		renderChart(histories, current);
 		renderTable(histories);
 		renderOutlook(forecasts, current);
-		renderWhy(whyBox, current, { gasolina_95: G95, gasoleo_a: DIESEL });
+		renderWhy(whyBox, current, { gasolina_95: `var(${G95})`, gasoleo_a: `var(${DIESEL})` });
 		renderWeekdays(weekdayHistory ?? active);
 	} catch (err) {
 		if (id !== requestId) return;
@@ -384,21 +380,23 @@ function taxMarkerPlugin(markers) {
 		id: "taxMarkers",
 		beforeDatasetsDraw(chart) {
 			const { ctx, chartArea: area, scales: { x } } = chart;
+			const muted = themeColor("--muted");
+			const paper = themeColor("--paper");
 			ctx.save();
 			for (const m of markers) {
 				const start = x.getPixelForValue(m.date.getTime());
 				const settled = Math.min(x.getPixelForValue(m.settled), area.right);
-				ctx.fillStyle = PAPER;
+				ctx.fillStyle = paper;
 				ctx.fillRect(start, area.top, settled - start, area.bottom - area.top);
-				ctx.strokeStyle = MUTED;
+				ctx.strokeStyle = muted;
 				ctx.lineWidth = 1;
 				ctx.setLineDash([3, 3]);
 				ctx.beginPath();
 				ctx.moveTo(start, area.top);
 				ctx.lineTo(start, area.bottom);
 				ctx.stroke();
-				ctx.fillStyle = MUTED;
-				ctx.font = `600 11px ${css("--font")}`;
+				ctx.fillStyle = muted;
+				ctx.font = `600 11px ${themeColor("--font")}`;
 				ctx.textAlign = "center";
 				ctx.textBaseline = "bottom";
 				ctx.fillText(m.number, start, area.top - 2);
@@ -467,7 +465,7 @@ function renderChart(histories, forecasts) {
 	const ahead = horizons.map((h) => origin + h * DAY_MS);
 	// Every line has a point at each snapshot and each forecast target, so
 	// the tooltip lines up by index.
-	const line = (label, history, value, color) => {
+	const line = (label, history, value, tint) => {
 		const byFecha = new Map(history.map((p) => [p.fecha, p]));
 		return {
 			label,
@@ -479,8 +477,7 @@ function renderChart(histories, forecasts) {
 				}),
 				...ahead.map((x) => ({ x, y: null })),
 			],
-			borderColor: color,
-			backgroundColor: color,
+			tint,
 			borderWidth: 2,
 			pointRadius: 0,
 			pointHitRadius: 12,
@@ -493,17 +490,17 @@ function renderChart(histories, forecasts) {
 	};
 	// Each line, followed by a dashed one without the tax cuts where they
 	// change anything.
-	const lines = (label, history, fuel, color) => {
-		const solid = line(label, history, FUELS[fuel].value, color);
-		const dashed = line(t("{name} without tax cuts", { name: label }), history, FUELS[fuel].untaxed, color);
-		const lines = [...forecastLines(label, history, fuel, color)];
+	const lines = (label, history, fuel, tint) => {
+		const solid = line(label, history, FUELS[fuel].value, tint);
+		const dashed = line(t("{name} without tax cuts", { name: label }), history, FUELS[fuel].untaxed, tint);
+		const lines = [...forecastLines(label, history, fuel, tint)];
 		if (dashed.data.every(({ y }, i) => y == null || Math.abs(y - solid.data[i].y) < 1e-9)) return [solid, ...lines];
 		return [solid, { ...dashed, group: label, borderWidth: 1.5, borderDash: [6, 4], untaxed: true }, ...lines];
 	};
 	// The forecast as a dotted line over its 80 % range, from the price it was
 	// made from: the last one by the end of its origin day, which is the latest
 	// unless snapshots came in after it.
-	const forecastLines = (label, history, fuel, color) => {
+	const forecastLines = (label, history, fuel, tint) => {
 		const rows = shownForecasts.filter((f) => f.combustible === fuel);
 		const base = history.findLast((p) => p[fuel] != null && p.date.getTime() <= origin);
 		if (!rows.length || !base) return [];
@@ -524,14 +521,13 @@ function renderChart(histories, forecasts) {
 				label: t("{name} forecast", { name: label }),
 				data: points((r) => r.cambio),
 				range: low.map((p, k) => (p.y == null ? null : [p.y, high[k].y])),
-				borderColor: color,
-				backgroundColor: color,
+				tint,
 				borderWidth: 2,
 				borderDash: [2, 4],
 				pointRadius: (ctx) => (ctx.dataIndex >= snapshots.length ? 3 : 0),
 			},
 			{ ...shared, band: true, data: low, borderWidth: 0, backgroundColor: "transparent" },
-			{ ...shared, band: true, data: high, borderWidth: 0, backgroundColor: `${color}26`, fill: "-1" },
+			{ ...shared, band: true, data: high, borderWidth: 0, tint, tintAlpha: "26", fill: "-1" },
 		];
 	};
 
@@ -548,8 +544,8 @@ function renderChart(histories, forecasts) {
 		];
 		chartTitle.textContent = t("Average price over time");
 	} else {
-		const color = { gasolina_95: G95, gasoleo_a: DIESEL, spread: INK }[fuel];
-		datasets = lines(FUELS[fuel].name, histories[0], fuel, color);
+		const tint = { gasolina_95: G95, gasoleo_a: DIESEL, spread: INK }[fuel];
+		datasets = lines(FUELS[fuel].name, histories[0], fuel, tint);
 		chartTitle.textContent = fuel === "spread"
 			? t("Gasolina 95 minus Gasóleo A")
 			: t("{fuel} over time", { fuel: FUELS[fuel].name });
@@ -640,7 +636,7 @@ function renderTable(histories) {
 			const start = history.find((p) => value(p) != null);
 			const row = document.createElement("tr");
 			row.innerHTML = `<th scope="row"><span class="swatch"></span><span></span></th><td></td><td></td><td></td>`;
-			row.querySelector(".swatch").style.background = SERIES[area.slot];
+			row.querySelector(".swatch").style.background = `var(${SERIES[area.slot]})`;
 			row.cells[0].lastChild.textContent = areaName(area.key);
 			if (now) {
 				row.cells[1].textContent = value(now).toLocaleString(LOCALE, { minimumFractionDigits: 3, maximumFractionDigits: 3 });
@@ -751,10 +747,10 @@ function renderWeekdays(history) {
 	}
 
 	const fuel = chartFuel();
-	const bars = (label, key, color) => ({
+	const bars = (label, key, tint) => ({
 		label,
 		data: weekdayDeviations(history, FUELS[key].untaxed),
-		backgroundColor: color,
+		tint,
 		borderRadius: 4,
 		borderSkipped: "start",
 		maxBarThickness: 28,
@@ -811,7 +807,7 @@ compareButton.addEventListener("click", () => {
 	addArea(candidates.find((key) => !taken.has(key)));
 	update();
 });
-initWholesale(document.getElementById("wholesaleCard"), { colors: { gasolina_95: G95, gasoleo_a: DIESEL }, muted: "#9ca3af" });
+initWholesale(document.getElementById("wholesaleCard"), { tints: { gasolina_95: G95, gasoleo_a: DIESEL }, muted: "--faint" });
 
 rangeGroup.addEventListener("click", (event) => {
 	const range = event.target.closest("button")?.dataset.range;

@@ -22,8 +22,10 @@
         })();
     </script>
     <style>
-        /* Colours from app.css, which this page can't load. */
-        :root { --bg: #eef1f5; --card: #fff; --primary: #1f2937; --accent: #2563eb; --muted: #6b7280; --line: #e5e7eb; --bad: #dc2626; }
+        /* Colours from theme.css, which this page can't load. */
+        :root { --bg: #eef1f5; --card: #fff; --primary: #1f2937; --accent: #2563eb; --muted: #6b7280; --line: #e5e7eb; --bad: #dc2626; --on-accent: #fff; color-scheme: light; }
+        /* The theme chosen in Settings is on the app's host: here, the system's. */
+        @media (prefers-color-scheme: dark) { :root { --bg: #0f1419; --card: #1b222c; --primary: #e5e9f0; --accent: #6ea8fe; --muted: #9aa5b5; --line: #333d4b; --bad: #f87171; --on-accent: #0b1524; color-scheme: dark; } }
         body { font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; background: var(--bg); color: var(--primary); margin: 0; padding: 16px; line-height: 1.45; }
         .card { max-width: 560px; margin: 0 auto; background: var(--card); padding: 16px; border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
         @media (min-width: 640px) { body { padding: 20px; } .card { padding: 24px; } }
@@ -33,8 +35,8 @@
         .error:empty { display: none; }
         form { display: flex; flex-direction: column; gap: 12px; margin: 1.5rem 0; }
         label { display: flex; flex-direction: column; gap: 4px; font-size: .9rem; }
-        input { min-height: 48px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); font: inherit; font-size: 1rem; }
-        button { min-height: 48px; padding: 10px 16px; border-radius: 10px; border: none; background: var(--accent); color: #fff; font: inherit; font-weight: 600; cursor: pointer; }
+        input { min-height: 48px; padding: 10px 14px; border-radius: 10px; border: 1px solid var(--line); background: var(--card); color: inherit; font: inherit; font-size: 1rem; }
+        button { min-height: 48px; padding: 10px 16px; border-radius: 10px; border: none; background: var(--accent); color: var(--on-accent); font: inherit; font-weight: 600; cursor: pointer; }
         button:disabled { opacity: .5; }
         details { margin: .25rem 0; }
         summary { cursor: pointer; font-weight: 600; padding: 8px 0; }

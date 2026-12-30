@@ -96,13 +96,13 @@ li.empty {
 }
 
 .pill.status-active {
-	background: #dcfce7;
-	color: #15803d;
+	background: var(--ok-bg);
+	color: var(--ok-ink);
 }
 
 .pill.status-revoked {
-	background: #fee2e2;
-	color: var(--up);
+	background: var(--bad-bg);
+	color: var(--bad-ink);
 }
 
 .user + .user {

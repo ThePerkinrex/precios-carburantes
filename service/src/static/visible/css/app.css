@@ -1,48 +1,7 @@
 /* Every page but the map (account.css and trips.css build on it). Mobile
    first: base rules are for phones, the min-width queries at the end lay
    things out for wider screens.
-   Colours follow the map (map.css / route.css) so the pages feel like one app. */
-
-:root {
-	--paper: #eef1f5;
-	--surface: #ffffff;
-	--ink: #1f2937;
-	--muted: #6b7280;
-	--line: #e5e7eb;
-	--accent: #2563eb;
-	--accent-ink: #ffffff;
-	--up: #dc2626;
-	--down: #16a34a;
-	--warn-bg: #fff4d6;
-	--warn-line: #f0c75e;
-
-	/* The price board, after the price signs outside Spanish petrol stations. */
-	--board: #15233a;
-	--board-line: #2a3b57;
-	--board-text: #c9d3e3;
-	--led: #ffbb33;
-
-	/* Pump nozzle colours: green for unleaded, black for diesel. */
-	--g95: #16a34a;
-	--diesel: #1f2937;
-
-	/* Compared areas and saved stations, in slot order (validated for
-	   colour-vision deficiency). */
-	--series-1: #2a78d6;
-	--series-2: #eb6834;
-	--series-3: #1baf7a;
-	--series-4: #eda100;
-	--series-5: #e87ba4;
-	--series-6: #008300;
-	--series-7: #6250d6;
-	--series-8: #e34948;
-
-	--radius: 16px;
-	--radius-sm: 10px;
-	--shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-	--font: system-ui, -apple-system, "Segoe UI", sans-serif;
-	--font-sign: "Barlow Condensed", "Arial Narrow", var(--font);
-}
+   The colours and other tokens are in theme.css. */
 
 * {
 	box-sizing: border-box;
@@ -765,11 +724,11 @@ select {
 }
 
 .outlook-change.up {
-	color: #b91c1c;
+	color: var(--up-ink);
 }
 
 .outlook-change.down {
-	color: #15803d;
+	color: var(--down-ink);
 }
 
 .outlook-range {
@@ -821,12 +780,12 @@ select {
 
 .why-total.up,
 .why-part.up .why-value {
-	color: #b91c1c;
+	color: var(--up-ink);
 }
 
 .why-total.down,
 .why-part.down .why-value {
-	color: #15803d;
+	color: var(--down-ink);
 }
 
 .why-parts {
@@ -877,12 +836,12 @@ select {
 }
 
 .why-part.up .why-bar i {
-	background: #dc2626;
+	background: var(--up);
 	border-radius: 0 4px 4px 0;
 }
 
 .why-part.down .why-bar i {
-	background: #16a34a;
+	background: var(--down);
 	border-radius: 4px 0 0 4px;
 }
 
@@ -1082,11 +1041,11 @@ select {
 }
 
 .mine-list .advice-verdict.wait {
-	background: #dcfce7;
-	color: #166534;
+	background: var(--ok-bg);
+	color: var(--ok-ink);
 }
 
 .mine-list .advice-verdict.fill {
-	background: #dbeafe;
-	color: #1e40af;
+	background: var(--info-bg);
+	color: var(--info-ink);
 }

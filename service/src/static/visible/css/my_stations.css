@@ -222,7 +222,7 @@
 	padding: 6px 10px;
 	border-radius: var(--radius-sm);
 	background: var(--warn-bg);
-	color: #92400e;
+	color: var(--warn-ink);
 	font-size: 0.85rem;
 	line-height: 1.4;
 }
@@ -248,13 +248,13 @@
 }
 
 .advice-verdict.wait {
-	background: #dcfce7;
-	color: #166534;
+	background: var(--ok-bg);
+	color: var(--ok-ink);
 }
 
 .advice-verdict.fill {
-	background: #dbeafe;
-	color: #1e40af;
+	background: var(--info-bg);
+	color: var(--info-ink);
 }
 
 .mine-station .trip-actions {

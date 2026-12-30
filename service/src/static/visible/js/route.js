@@ -3,7 +3,7 @@ import { t } from "./i18n.js";
 import { onlyOneOpen } from "./map_panels.js";
 
 // Colors used to distinguish alternative routes on the map and in the tabs.
-export const ROUTE_COLORS = ["#2563eb", "#f97316", "#16a34a", "#9333ea", "#dc2626"];
+export const ROUTE_COLORS = [1, 2, 3, 4, 5].map((n) => `var(--route-${n})`);
 
 export function formatDistance(meters) {
 	if (meters >= 1000) return `${(meters / 1000).toFixed(1)} km`;

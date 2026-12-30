@@ -1,6 +1,6 @@
 /* Station markers, popups and the brand filter (stations.js).
-   Tokens and shared pieces (.map-button, .map-dropdown-panel, .digits,
-   .fuel-chip) are in map_base.css. Mobile first. */
+   Shared pieces (.map-button, .map-dropdown-panel, .digits, .fuel-chip)
+   are in map_base.css. Mobile first. */
 
 /* ---------- Marker: a mini price sign ----------
    Sizes must match SIGN_* in stations.js: 60px wide, a 20px brand strip,
@@ -47,7 +47,7 @@
 }
 
 .sign-name {
-	font: 700 9px/1 var(--route-font);
+	font: 700 9px/1 var(--font);
 	letter-spacing: 0.02em;
 	text-transform: uppercase;
 	color: var(--board);
@@ -140,8 +140,8 @@
 	width: 44px;
 	height: 44px;
 	padding: 5px;
-	border-radius: var(--route-radius-md);
-	border: 1px solid var(--route-border);
+	border-radius: var(--radius-sm);
+	border: 1px solid var(--line);
 	background: #ffffff;
 }
 
@@ -174,7 +174,7 @@
 
 .station-place {
 	font-size: 0.8rem;
-	color: var(--route-text-muted);
+	color: var(--muted);
 }
 
 .station-status {
@@ -191,45 +191,45 @@
 	display: inline-flex;
 	align-items: center;
 	padding: 3px 10px;
-	border-radius: var(--route-radius-pill);
-	background: var(--route-surface-muted);
+	border-radius: var(--radius-pill);
+	background: var(--surface-muted);
 	font-size: 0.8rem;
 	font-weight: 600;
 	line-height: 1.4;
 }
 
 .pill.open {
-	background: #dcfce7;
-	color: #166534;
+	background: var(--ok-bg);
+	color: var(--ok-ink);
 }
 
 .pill.open.soon {
-	background: #fef3c7;
-	color: #92400e;
+	background: var(--warn-bg);
+	color: var(--warn-ink);
 }
 
 .pill.closed {
-	background: #fee2e2;
-	color: #991b1b;
+	background: var(--bad-bg);
+	color: var(--bad-ink);
 }
 
 .pill.closed.soon {
-	background: #ffedd5;
-	color: #9a3412;
+	background: var(--soon-bg);
+	color: var(--soon-ink);
 }
 
 .pill.uncertain {
-	background: #fef3c7;
-	color: #92400e;
+	background: var(--warn-bg);
+	color: var(--warn-ink);
 }
 
 /* Prices that haven't changed in a week or more. */
 .station-stale {
 	margin: 0;
 	padding: 6px 10px;
-	border-radius: var(--route-radius-md);
-	background: #fef3c7;
-	color: #92400e;
+	border-radius: var(--radius-sm);
+	background: var(--warn-bg);
+	color: var(--warn-ink);
 	font-size: 0.8rem;
 	line-height: 1.4;
 }
@@ -243,7 +243,7 @@
 .advice-head {
 	font-size: 0.75rem;
 	font-weight: 600;
-	color: var(--route-text-muted);
+	color: var(--muted);
 }
 
 .advice-row {
@@ -258,25 +258,25 @@
 	display: inline-flex;
 	align-items: center;
 	gap: 5px;
-	color: var(--route-text);
+	color: var(--ink);
 	font-weight: 600;
 }
 
 .advice-verdict {
 	padding: 1px 8px;
-	border-radius: var(--route-radius-pill);
+	border-radius: var(--radius-pill);
 	font-size: 0.8rem;
 	font-weight: 600;
 }
 
 .advice-verdict.wait {
-	background: #dcfce7;
-	color: #166534;
+	background: var(--ok-bg);
+	color: var(--ok-ink);
 }
 
 .advice-verdict.fill {
-	background: #dbeafe;
-	color: #1e40af;
+	background: var(--info-bg);
+	color: var(--info-ink);
 }
 
 .advice-odds {
@@ -285,14 +285,14 @@
 	flex-wrap: wrap;
 	gap: 0 12px;
 	font-size: 0.75rem;
-	color: var(--route-text-muted);
+	color: var(--muted);
 	font-variant-numeric: tabular-nums;
 }
 
 /* Prices as a small version of the home page's board. */
 .station-board {
 	padding: 4px 12px;
-	border-radius: var(--route-radius-md);
+	border-radius: var(--radius-sm);
 	background: var(--board);
 	color: var(--board-text);
 }
@@ -356,7 +356,7 @@
 }
 
 .station-details dt {
-	color: var(--route-text-muted);
+	color: var(--muted);
 }
 
 .station-details dd {
@@ -372,7 +372,7 @@
 	margin-bottom: 4px;
 	font-size: 0.75rem;
 	font-weight: 600;
-	color: var(--route-text-muted);
+	color: var(--muted);
 }
 
 .station-chart-legend {
@@ -389,18 +389,18 @@
 .chart-box {
 	position: relative;
 	height: 140px;
-	border-radius: var(--route-radius-md);
+	border-radius: var(--radius-sm);
 }
 
 /* Placeholder while the history loads. */
 .chart-box:not(.loaded) {
-	background: linear-gradient(90deg, var(--route-surface-muted), #ffffff, var(--route-surface-muted)) 0 0 / 200% 100%;
+	background: linear-gradient(90deg, var(--surface-muted), var(--surface), var(--surface-muted)) 0 0 / 200% 100%;
 	animation: chart-loading 1.2s linear infinite;
 }
 
 .chart-box.failed {
 	animation: none;
-	background: var(--route-surface-muted);
+	background: var(--surface-muted);
 }
 
 .chart-box.failed::after {
@@ -410,7 +410,7 @@
 	display: grid;
 	place-items: center;
 	font-size: 0.8rem;
-	color: var(--route-text-muted);
+	color: var(--muted);
 }
 
 @keyframes chart-loading {
@@ -440,10 +440,10 @@
 	gap: 4px;
 	min-height: 56px;
 	padding: 6px 4px;
-	border: 1px solid var(--route-border);
-	border-radius: var(--route-radius-md);
-	background: var(--route-surface);
-	color: var(--route-text);
+	border: 1px solid var(--line);
+	border-radius: var(--radius-sm);
+	background: var(--surface);
+	color: var(--ink);
 	font-size: 0.75rem;
 	font-weight: 600;
 	text-align: center;
@@ -453,7 +453,7 @@
 
 .leaflet-container a.nav-link:hover,
 .leaflet-container a.nav-link:active {
-	background: var(--route-surface-muted);
+	background: var(--surface-muted);
 }
 
 .nav-link img {
@@ -471,7 +471,7 @@
 	gap: 6px;
 	min-height: 44px;
 	padding: 0 14px;
-	border-radius: var(--route-radius-md);
+	border-radius: var(--radius-sm);
 	font: inherit;
 	font-size: 0.9rem;
 	font-weight: 600;
@@ -479,15 +479,15 @@
 }
 
 .blacklist-toggle.blacklist {
-	border: 1px solid #fecaca;
-	background: #fef2f2;
-	color: var(--route-danger);
+	border: 1px solid var(--bad-line);
+	background: var(--bad-bg);
+	color: var(--bad-ink);
 }
 
 .blacklist-toggle.unblacklist {
-	border: 1px solid var(--route-success);
-	background: var(--route-success);
-	color: #ffffff;
+	border: 1px solid var(--down);
+	background: var(--down);
+	color: var(--accent-ink);
 }
 
 .blacklist-toggle:hover {
@@ -516,16 +516,16 @@
 	display: flex;
 	gap: 8px;
 	padding: 0 12px 8px;
-	border-bottom: 1px solid var(--route-border);
+	border-bottom: 1px solid var(--line);
 }
 
 .brand-actions button {
 	flex: 1 1 0;
 	min-height: 40px;
-	border: 1px solid var(--route-border);
-	border-radius: var(--route-radius-md);
-	background: var(--route-surface);
-	color: var(--route-text);
+	border: 1px solid var(--line);
+	border-radius: var(--radius-sm);
+	background: var(--surface);
+	color: var(--ink);
 	font: inherit;
 	font-size: 0.9rem;
 	font-weight: 600;
@@ -533,7 +533,7 @@
 }
 
 .brand-actions button:hover {
-	background: var(--route-surface-muted);
+	background: var(--surface-muted);
 }
 
 .brand-list {
@@ -550,12 +550,12 @@
 	gap: 10px;
 	min-height: 48px;
 	padding: 4px 8px;
-	border-radius: var(--route-radius-md);
+	border-radius: var(--radius-sm);
 	cursor: pointer;
 }
 
 .brand-row:hover {
-	background: var(--route-surface-muted);
+	background: var(--surface-muted);
 }
 
 .brand-logo,
@@ -568,7 +568,7 @@
 	height: 36px;
 	padding: 4px;
 	border-radius: 8px;
-	border: 1px solid var(--route-border);
+	border: 1px solid var(--line);
 	background: #ffffff;
 }
 
@@ -596,7 +596,7 @@
 .brand-count {
 	flex: none;
 	font-size: 0.8rem;
-	color: var(--route-text-muted);
+	color: var(--muted);
 	font-variant-numeric: tabular-nums;
 }
 
@@ -608,8 +608,8 @@
 	width: 40px;
 	height: 24px;
 	margin: 0;
-	border-radius: var(--route-radius-pill);
-	background: var(--route-border);
+	border-radius: var(--radius-pill);
+	background: var(--line);
 	cursor: pointer;
 	transition: background 0.15s ease;
 }
@@ -628,7 +628,7 @@
 }
 
 .switch:checked {
-	background: var(--route-accent);
+	background: var(--accent);
 }
 
 .switch:checked::after {
@@ -666,7 +666,7 @@
 
 .station-nickname .star,
 .row-star {
-	color: #d97706;
+	color: var(--star);
 }
 
 .mine-controls {
@@ -687,10 +687,10 @@
 	gap: 6px;
 	min-height: 44px;
 	padding: 0 10px;
-	border: 1px solid var(--route-border);
-	border-radius: var(--route-radius-md);
-	background: var(--route-surface);
-	color: var(--route-text);
+	border: 1px solid var(--line);
+	border-radius: var(--radius-sm);
+	background: var(--surface);
+	color: var(--ink);
 	font: inherit;
 	font-size: 0.9rem;
 	font-weight: 600;
@@ -698,14 +698,14 @@
 }
 
 .mine-buttons .mine-save.on {
-	border-color: #f59e0b;
-	background: #fef3c7;
-	color: #92400e;
+	border-color: var(--warn-line);
+	background: var(--warn-bg);
+	color: var(--warn-ink);
 }
 
 .mine-buttons .mine-hide {
 	flex: 0 1 auto;
-	color: var(--route-text-muted);
+	color: var(--muted);
 }
 
 .mine-buttons button:hover {
@@ -722,7 +722,7 @@
 	align-items: center;
 	gap: 8px;
 	font-size: 0.85rem;
-	color: var(--route-text-muted);
+	color: var(--muted);
 }
 
 .mine-nickname[hidden] {
@@ -734,16 +734,17 @@
 	min-width: 0;
 	min-height: 38px;
 	padding: 0 10px;
-	border: 1px solid var(--route-border);
-	border-radius: var(--route-radius-md);
+	border: 1px solid var(--line);
+	border-radius: var(--radius-sm);
 	font: inherit;
 	font-size: 16px; /* no zoom on focus in iOS */
-	color: var(--route-text);
+	background: var(--surface);
+	color: var(--ink);
 }
 
 .mine-error {
 	margin: 0;
-	color: var(--route-danger);
+	color: var(--up);
 	font-size: 0.85rem;
 }
 
@@ -753,7 +754,7 @@
 	flex: none;
 	margin-left: auto;
 	padding: 2px 6px;
-	border-radius: var(--route-radius-pill, 999px);
+	border-radius: var(--radius-pill, 999px);
 	font-size: 0.75rem;
 	font-weight: 700;
 	white-space: nowrap;
@@ -778,7 +779,7 @@
 
 .station-average {
 	margin: -4px 0 0;
-	color: var(--route-text-muted);
+	color: var(--muted);
 	font-size: 0.78rem;
 	line-height: 1.4;
 }

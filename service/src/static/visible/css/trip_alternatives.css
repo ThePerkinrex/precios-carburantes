@@ -1,5 +1,5 @@
 /* Route page: fuel plans sheet (trip_alternatives.js). Tokens are in
-   map_base.css. */
+   theme.css. */
 
 .trip-alternatives-panel {
 	position: fixed;
@@ -10,12 +10,12 @@
 	max-height: 50vh;
 	display: flex;
 	flex-direction: column;
-	background: var(--route-surface);
-	border-radius: var(--route-radius-lg) var(--route-radius-lg) 0 0;
+	background: var(--surface);
+	border-radius: var(--radius) var(--radius) 0 0;
 	box-shadow: 0 -2px 16px rgba(0, 0, 0, 0.2);
 	padding: 12px 16px calc(12px + env(safe-area-inset-bottom, 0px));
-	font-family: var(--route-font);
-	color: var(--route-text);
+	font-family: var(--font);
+	color: var(--ink);
 	transition: max-height 0.25s ease-in-out, opacity 0.2s ease-in-out, padding 0.25s ease-in-out, box-shadow 0.25s ease-in-out;
 }
 
@@ -48,7 +48,7 @@
 	font-weight: 600;
 	font-size: 1.05rem;
 	padding-bottom: 6px;
-	border-bottom: 1px solid var(--route-border);
+	border-bottom: 1px solid var(--line);
 	cursor: pointer;
 	user-select: none;
 }
@@ -58,7 +58,7 @@
 	background: transparent;
 	font-size: 1rem;
 	line-height: 1;
-	color: var(--route-text-muted);
+	color: var(--muted);
 	cursor: pointer;
 	padding: 4px 8px;
 	transition: transform 0.25s ease-in-out;
@@ -69,10 +69,10 @@
 }
 
 .trip-plan-card {
-	border: 1px solid var(--route-border);
-	border-radius: var(--route-radius-md);
+	border: 1px solid var(--line);
+	border-radius: var(--radius-sm);
 	padding: 10px 12px;
-	background: var(--route-surface-muted);
+	background: var(--surface-muted);
 	display: flex;
 	flex-direction: column;
 	gap: 6px;
@@ -81,7 +81,7 @@
 .trip-plan-title {
 	font-weight: 700;
 	font-size: 0.95rem;
-	color: var(--route-accent);
+	color: var(--accent);
 }
 
 .trip-plan-stops {
@@ -95,11 +95,11 @@
 
 .trip-stop-item {
 	font-size: 0.85rem;
-	color: var(--route-text);
-	background: var(--route-surface);
+	color: var(--ink);
+	background: var(--surface);
 	padding: 6px 8px;
 	border-radius: 6px;
-	border: 1px solid var(--route-border);
+	border: 1px solid var(--line);
 	transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.1s ease;
 }
 
@@ -109,12 +109,12 @@
 }
 
 .trip-stop-item.clickable:hover {
-	background-color: #e0e7ff;
-	border-color: var(--route-accent);
+	background-color: var(--info-bg);
+	border-color: var(--accent);
 }
 
 .trip-stop-item.clickable:active {
-	background-color: #c7d2fe;
+	background-color: var(--info-bg);
 	transform: scale(0.99);
 }
 
@@ -124,14 +124,14 @@
 
 .trip-stop-details {
 	font-size: 0.8rem;
-	color: var(--route-text-muted);
+	color: var(--muted);
 	margin-top: 2px;
 }
 
 .trip-plan-summary {
 	font-size: 0.85rem;
 	font-weight: 600;
-	border-top: 1px dashed var(--route-border);
+	border-top: 1px dashed var(--line);
 	padding-top: 6px;
 	margin-top: 2px;
 	display: flex;
@@ -140,12 +140,12 @@
 }
 
 .trip-plan-total {
-	color: var(--route-success);
+	color: var(--down);
 }
 
 .trip-empty-msg {
 	font-size: 0.9rem;
-	color: var(--route-text-muted);
+	color: var(--muted);
 	padding: 12px 0;
 	text-align: center;
 }
@@ -160,9 +160,9 @@
 		width: 320px;
 		/* Leaves the top-right controls (summary, brands) uncovered. */
 		max-height: calc(100vh - 180px);
-		border-radius: var(--route-radius-lg);
-		box-shadow: var(--route-shadow);
-		border: 1px solid var(--route-border);
+		border-radius: var(--radius);
+		box-shadow: var(--shadow);
+		border: 1px solid var(--line);
 	}
 
 	.trip-alternatives-panel.minimized {
@@ -177,9 +177,9 @@
 }
 
 .trip-plan-card.selected {
-	border-color: var(--route-accent);
-	box-shadow: 0 0 0 1px var(--route-accent);
-	background: var(--route-surface);
+	border-color: var(--accent);
+	box-shadow: 0 0 0 1px var(--accent);
+	background: var(--surface);
 }
 
 .trip-stop-flag {
@@ -191,8 +191,8 @@
 }
 
 .trip-stop-flag.warn {
-	background: #fef3c7;
-	color: #92400e;
+	background: var(--warn-bg);
+	color: var(--warn-ink);
 }
 
 .trip-empty-msg p {
@@ -217,9 +217,9 @@
 	box-sizing: border-box;
 	border-radius: 15px;
 	border: 2px solid #ffffff;
-	background: var(--route-accent);
-	color: #ffffff;
-	font: 700 15px/26px var(--route-font);
+	background: var(--accent);
+	color: var(--accent-ink);
+	font: 700 15px/26px var(--font);
 	text-align: center;
 	box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
 }

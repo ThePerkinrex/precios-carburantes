@@ -1,5 +1,5 @@
 /* Map page: the list of stations on screen (visible_stations.js).
-   Tokens and the shared button/dropdown styles are in map_base.css.
+   The shared button/dropdown styles are in map_base.css.
    Mobile first: on phones the list is a bottom sheet with the whole width;
    from 640px it's a dropdown under its button. */
 
@@ -11,7 +11,7 @@
 	bottom: 0;
 	width: auto;
 	max-height: 65dvh;
-	border-radius: var(--route-radius-lg) var(--route-radius-lg) 0 0;
+	border-radius: var(--radius) var(--radius) 0 0;
 	border-width: 1px 0 0;
 	box-shadow: 0 -2px 16px rgba(0, 0, 0, 0.2);
 	padding-bottom: env(safe-area-inset-bottom, 0px);
@@ -26,7 +26,7 @@
 	height: 4px;
 	margin-top: 8px;
 	border-radius: 2px;
-	background: var(--route-border);
+	background: var(--line);
 }
 
 .map-sheet-open .route-fab {
@@ -43,17 +43,17 @@
 	padding: 0 6px 8px;
 	overflow-y: auto;
 	overscroll-behavior: contain;
-	border-top: 1px solid var(--route-border);
+	border-top: 1px solid var(--line);
 }
 
 .stations-items li + li {
-	border-top: 1px solid var(--route-border);
+	border-top: 1px solid var(--line);
 }
 
 .stations-empty {
 	padding: 16px 10px;
 	font-size: 0.9rem;
-	color: var(--route-text-muted);
+	color: var(--muted);
 	text-align: center;
 }
 
@@ -65,9 +65,9 @@
 	min-height: 56px;
 	padding: 6px 8px;
 	border: none;
-	border-radius: var(--route-radius-md);
+	border-radius: var(--radius-sm);
 	background: none;
-	color: var(--route-text);
+	color: var(--ink);
 	font: inherit;
 	text-align: left;
 	cursor: pointer;
@@ -75,7 +75,7 @@
 
 .station-row:hover,
 .station-row:active {
-	background: var(--route-surface-muted);
+	background: var(--surface-muted);
 }
 
 .row-name {
@@ -99,7 +99,7 @@
 
 .row-name span {
 	font-size: 0.75rem;
-	color: var(--route-text-muted);
+	color: var(--muted);
 }
 
 .row-prices {
@@ -115,7 +115,7 @@
 	gap: 5px;
 	font-size: 0.95rem;
 	line-height: 1.2;
-	color: var(--route-text-muted);
+	color: var(--muted);
 }
 
 .row-price .fuel-chip {
@@ -125,7 +125,7 @@
 /* The price the list is sorted by. */
 .row-price.sorted {
 	font-size: 1.25rem;
-	color: var(--route-text);
+	color: var(--ink);
 }
 
 .row-price.sorted .fuel-chip {
@@ -145,9 +145,9 @@
 		bottom: auto;
 		width: 340px;
 		max-height: calc(100dvh - 160px);
-		border-radius: var(--route-radius-lg);
+		border-radius: var(--radius);
 		border-width: 1px;
-		box-shadow: var(--route-shadow-strong);
+		box-shadow: var(--shadow-strong);
 		padding-bottom: 0;
 	}
 

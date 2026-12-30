@@ -1,37 +1,7 @@
 /* Shared by the map pages (map/index.html, route/index.html), loaded
-   before the rest of their styles: design tokens, the page shell, and
-   Leaflet's own controls (zoom, attribution, clusters, popups).
-   Mobile first. The values follow app.css (home and dashboard), so the
-   map feels like the same app. */
-
-:root {
-	--route-paper: #eef1f5;
-	--route-accent: #2563eb;
-	--route-surface: #ffffff;
-	--route-surface-muted: #f3f4f6;
-	--route-border: #e5e7eb;
-	--route-text: #1f2937;
-	--route-text-muted: #6b7280;
-	--route-danger: #dc2626;
-	--route-success: #16a34a;
-	--route-radius-lg: 16px;
-	--route-radius-md: 10px;
-	--route-radius-pill: 999px;
-	--route-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
-	--route-shadow-strong: 0 6px 20px rgba(0, 0, 0, 0.18);
-	--route-font: system-ui, -apple-system, "Segoe UI", sans-serif;
-
-	/* The price board, as on the home page. */
-	--board: #15233a;
-	--board-line: #2a3b57;
-	--board-text: #c9d3e3;
-	--led: #ffbb33;
-	--font-sign: "Barlow Condensed", "Arial Narrow", var(--route-font);
-
-	/* Pump nozzle colours: green for unleaded, black for diesel. */
-	--g95: #16a34a;
-	--diesel: #1f2937;
-}
+   before the rest of their styles: the page shell and Leaflet's own
+   controls (zoom, attribution, clusters, popups). Mobile first. The
+   design tokens are in theme.css, shared with the other pages. */
 
 /* Only for the pieces defined here and in stations.css/map.css: the route
    page's panels were sized without it. */
@@ -59,20 +29,20 @@ body {
 	height: 100%;
 	height: 100dvh;
 	overflow: hidden;
-	background: var(--route-paper);
-	font-family: var(--route-font);
-	color: var(--route-text);
+	background: var(--paper);
+	font-family: var(--font);
+	color: var(--ink);
 	-webkit-text-size-adjust: 100%;
 }
 
 #map {
 	height: 100%;
-	background: var(--route-paper);
-	font-family: var(--route-font);
+	background: var(--paper);
+	font-family: var(--font);
 }
 
 .leaflet-container :focus-visible {
-	outline: 3px solid var(--route-accent);
+	outline: 3px solid var(--accent);
 	outline-offset: 2px;
 }
 
@@ -103,20 +73,20 @@ body {
 	width: 44px;
 	height: 44px;
 	padding: 0;
-	border: 1px solid var(--route-border);
-	border-radius: var(--route-radius-lg);
-	background: var(--route-surface);
-	color: var(--route-text);
-	box-shadow: var(--route-shadow);
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	background: var(--surface);
+	color: var(--ink);
+	box-shadow: var(--shadow);
 	cursor: pointer;
 	transition: background 0.15s ease, color 0.15s ease;
 }
 
 .map-button:hover,
 .map-button[aria-expanded="true"] {
-	background: var(--route-accent);
-	border-color: var(--route-accent);
-	color: #fff;
+	background: var(--accent);
+	border-color: var(--accent);
+	color: var(--accent-ink);
 }
 
 .map-button svg {
@@ -132,12 +102,12 @@ body {
 	min-width: 20px;
 	height: 20px;
 	padding: 0 5px;
-	border-radius: var(--route-radius-pill);
-	background: var(--route-accent);
-	color: #fff;
-	font: 700 11px/20px var(--route-font);
+	border-radius: var(--radius-pill);
+	background: var(--accent);
+	color: var(--accent-ink);
+	font: 700 11px/20px var(--font);
 	text-align: center;
-	box-shadow: 0 0 0 2px var(--route-surface);
+	box-shadow: 0 0 0 2px var(--surface);
 }
 
 /* ---------- Dropdown panels under those buttons ---------- */
@@ -156,13 +126,13 @@ body {
 	max-height: calc(100dvh - 160px);
 	display: flex;
 	flex-direction: column;
-	background: var(--route-surface);
-	border: 1px solid var(--route-border);
-	border-radius: var(--route-radius-lg);
-	box-shadow: var(--route-shadow-strong);
-	font-family: var(--route-font);
+	background: var(--surface);
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	box-shadow: var(--shadow-strong);
+	font-family: var(--font);
 	font-size: 0.95rem;
-	color: var(--route-text);
+	color: var(--ink);
 	overflow: hidden;
 }
 
@@ -185,7 +155,7 @@ body {
 .map-panel-sub {
 	margin: 2px 0 0;
 	font-size: 0.8rem;
-	color: var(--route-text-muted);
+	color: var(--muted);
 }
 
 .map-panel-close {
@@ -194,17 +164,17 @@ body {
 	height: 40px;
 	margin: -4px 0 0;
 	border: none;
-	border-radius: var(--route-radius-pill);
-	background: var(--route-surface-muted);
-	color: var(--route-text-muted);
+	border-radius: var(--radius-pill);
+	background: var(--surface-muted);
+	color: var(--muted);
 	font-size: 1.4rem;
 	line-height: 1;
 	cursor: pointer;
 }
 
 .map-panel-close:hover {
-	background: var(--route-border);
-	color: var(--route-text);
+	background: var(--line);
+	color: var(--ink);
 }
 
 /* A row of toggle buttons, one of them checked (as in app.css). */
@@ -213,8 +183,8 @@ body {
 	gap: 2px;
 	padding: 2px;
 	margin: 0 12px 8px;
-	border-radius: var(--route-radius-md);
-	background: var(--route-surface-muted);
+	border-radius: var(--radius-sm);
+	background: var(--surface-muted);
 }
 
 .segmented button {
@@ -224,7 +194,7 @@ body {
 	border: none;
 	border-radius: 8px;
 	background: none;
-	color: var(--route-text-muted);
+	color: var(--muted);
 	font: inherit;
 	font-size: 0.9rem;
 	font-weight: 600;
@@ -233,8 +203,8 @@ body {
 }
 
 .segmented button[aria-checked="true"] {
-	background: var(--route-surface);
-	color: var(--route-text);
+	background: var(--surface);
+	color: var(--ink);
 	box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
 }
 
@@ -245,7 +215,7 @@ body {
 	width: 8px;
 	height: 8px;
 	border-radius: 2px;
-	background: var(--chip, var(--route-text-muted));
+	background: var(--chip, var(--muted));
 }
 
 .g95 {
@@ -272,10 +242,10 @@ body {
 /* ---------- Leaflet zoom ---------- */
 
 .leaflet-container .leaflet-control-zoom {
-	border: 1px solid var(--route-border);
-	border-radius: var(--route-radius-lg);
-	box-shadow: var(--route-shadow);
-	background: var(--route-surface);
+	border: 1px solid var(--line);
+	border-radius: var(--radius);
+	box-shadow: var(--shadow);
+	background: var(--surface);
 	overflow: hidden;
 }
 
@@ -283,23 +253,24 @@ body {
 .leaflet-container .leaflet-control-zoom a {
 	width: 42px;
 	height: 42px;
-	font: 400 22px/42px var(--route-font);
-	color: var(--route-text);
+	font: 400 22px/42px var(--font);
+	background: var(--surface);
+	color: var(--ink);
 	border: none;
 	border-radius: 0;
 }
 
 .leaflet-container .leaflet-control-zoom a + a {
-	border-top: 1px solid var(--route-border);
+	border-top: 1px solid var(--line);
 }
 
 .leaflet-container .leaflet-control-zoom a:hover {
-	background: var(--route-surface-muted);
+	background: var(--surface-muted);
 }
 
 .leaflet-container .leaflet-control-zoom a.leaflet-disabled {
-	color: var(--route-border);
-	background: var(--route-surface);
+	color: var(--line);
+	background: var(--surface);
 }
 
 /* ---------- Attribution ---------- */
@@ -307,9 +278,9 @@ body {
 .leaflet-container .leaflet-control-attribution {
 	padding: 2px 8px;
 	border-radius: 8px 0 0 0;
-	background: rgba(255, 255, 255, 0.75);
+	background: color-mix(in srgb, var(--surface) 75%, transparent);
 	font-size: 10px;
-	color: var(--route-text-muted);
+	color: var(--muted);
 }
 
 .leaflet-container .leaflet-control-attribution a {
@@ -319,15 +290,15 @@ body {
 /* ---------- Clusters: navy discs with amber counts, like the board ---------- */
 
 .leaflet-container .marker-cluster {
-	background: rgba(21, 35, 58, 0.18);
+	background: color-mix(in srgb, var(--halo) 18%, transparent);
 }
 
 .leaflet-container .marker-cluster-medium {
-	background: rgba(21, 35, 58, 0.28);
+	background: color-mix(in srgb, var(--halo) 28%, transparent);
 }
 
 .leaflet-container .marker-cluster-large {
-	background: rgba(21, 35, 58, 0.4);
+	background: color-mix(in srgb, var(--halo) 40%, transparent);
 }
 
 .leaflet-container .marker-cluster div {
@@ -346,20 +317,22 @@ body {
 
 .leaflet-container .leaflet-popup-content-wrapper {
 	padding: 0;
-	border-radius: var(--route-radius-lg);
-	box-shadow: var(--route-shadow-strong);
+	border-radius: var(--radius);
+	background: var(--surface);
+	box-shadow: var(--shadow-strong);
 }
 
 .leaflet-container .leaflet-popup-content {
 	margin: 12px 16px;
-	font-family: var(--route-font);
+	font-family: var(--font);
 	font-size: 0.9rem;
 	line-height: 1.4;
-	color: var(--route-text);
+	color: var(--ink);
 }
 
 .leaflet-container .leaflet-popup-tip {
-	box-shadow: var(--route-shadow);
+	background: var(--surface);
+	box-shadow: var(--shadow);
 }
 
 .leaflet-container a.leaflet-popup-close-button {
@@ -367,16 +340,16 @@ body {
 	right: 8px;
 	width: 32px;
 	height: 32px;
-	border-radius: var(--route-radius-pill);
-	background: var(--route-surface-muted);
-	color: var(--route-text-muted);
-	font: 400 22px/32px var(--route-font);
+	border-radius: var(--radius-pill);
+	background: var(--surface-muted);
+	color: var(--muted);
+	font: 400 22px/32px var(--font);
 	z-index: 1;
 }
 
 .leaflet-container a.leaflet-popup-close-button:hover {
-	background: var(--route-border);
-	color: var(--route-text);
+	background: var(--line);
+	color: var(--ink);
 }
 
 /* ---------- "You are here" ---------- */
@@ -386,7 +359,7 @@ body {
 	width: 20px;
 	height: 20px;
 	border-radius: 50%;
-	background: var(--route-accent);
+	background: var(--accent);
 	border: 3px solid #ffffff;
 	box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
 }
@@ -396,7 +369,7 @@ body {
 	position: absolute;
 	inset: -3px;
 	border-radius: 50%;
-	background: var(--route-accent);
+	background: var(--accent);
 	opacity: 0.35;
 	animation: location-pulse 2s ease-out infinite;
 	z-index: -1;

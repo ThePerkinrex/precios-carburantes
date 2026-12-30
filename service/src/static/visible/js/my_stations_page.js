@@ -10,8 +10,6 @@ import { getLogos } from "./logos.js";
 import { MyStations } from "./my_stations.js";
 import { renderNav } from "./nav.js";
 import {
-	DIESEL_COLOR,
-	G95_COLOR,
 	advice,
 	escapeHtml,
 	forecastsFor,
@@ -25,19 +23,19 @@ import {
 	staleSince,
 	staleWarning,
 } from "./stations.js";
+import "./theme_charts.js";
 import { gapSegment, timeAxis } from "./time_axis.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
-// The categorical palette (app.css) has eight colours: one per station on the chart.
+// The categorical palette (theme.css) has eight colours: one per station on the chart.
 const MAX_ON_CHART = 8;
 
 const FUELS = {
-	gasolina_95: { name: "Gasolina 95", className: "g95", color: G95_COLOR },
-	gasoleo_a: { name: "Gasóleo A", className: "diesel", color: DIESEL_COLOR },
+	gasolina_95: { name: "Gasolina 95", className: "g95", tint: "--g95" },
+	gasoleo_a: { name: "Gasóleo A", className: "diesel", tint: "--diesel" },
 };
 
-const style = getComputedStyle(document.documentElement);
-const SERIES = Array.from({ length: MAX_ON_CHART }, (_, i) => style.getPropertyValue(`--series-${i + 1}`).trim());
+const SERIES = Array.from({ length: MAX_ON_CHART }, (_, i) => `--series-${i + 1}`);
 
 const message = document.getElementById("message");
 const fuelGroup = document.getElementById("fuelGroup");
@@ -119,23 +117,21 @@ function chartOptions(from, legendLabel) {
 				min: from,
 				max: Date.now(),
 				grid: { display: false },
-				ticks: { color: "#6b7280", font: { size: 11 } },
+				ticks: { font: { size: 11 } },
 			}),
 			y: {
-				grid: { color: "#e5e7eb" },
 				border: { display: false },
-				ticks: { maxTicksLimit: 5, color: "#6b7280", font: { size: 11 }, callback: (v) => v.toFixed(3) },
+				ticks: { maxTicksLimit: 5, font: { size: 11 }, callback: (v) => v.toFixed(3) },
 			},
 		},
 	};
 }
 
-function line(label, history, key, color) {
+function line(label, history, key, tint) {
 	return {
 		label,
 		data: history.map((x) => ({ x: parseFecha(x.fecha).getTime(), y: x[key] })),
-		borderColor: color,
-		backgroundColor: color,
+		tint,
 		borderWidth: 2,
 		pointRadius: 0,
 		pointHoverRadius: 4,
@@ -178,7 +174,7 @@ function renderLegend() {
 			const on = slots.has(s.id);
 			button.setAttribute("aria-pressed", String(on));
 			button.disabled = !on && slots.size >= MAX_ON_CHART;
-			button.innerHTML = `<span class="series-chip"${on ? ` style="background:${SERIES[slots.get(s.id)]}"` : ""}></span><span>${escapeHtml(shortName(s))}</span>`;
+			button.innerHTML = `<span class="series-chip"${on ? ` style="background:var(${SERIES[slots.get(s.id)]})"` : ""}></span><span>${escapeHtml(shortName(s))}</span>`;
 			button.title = on ? t("Remove from the chart") : t("Add to the chart");
 			button.addEventListener("click", () => {
 				if (slots.has(s.id)) {
@@ -259,7 +255,7 @@ async function drawStationChart(s, canvas) {
 		new Chart(canvas, {
 			type: "line",
 			data: {
-				datasets: Object.entries(FUELS).map(([key, f]) => line(f.name, history, key, f.color)),
+				datasets: Object.entries(FUELS).map(([key, f]) => line(f.name, history, key, f.tint)),
 			},
 			options: chartOptions(from, (ctx) => ctx.dataset.label),
 		}),
@@ -309,7 +305,7 @@ function savedItem(s) {
 			${logoBadge(getLogoKey(s, logos, logosSorted).squareImage, s.rotulo, "mine-logo")}
 			<div class="mine-title">
 				${s.nickname ? `<div class="mine-nickname">${escapeHtml(s.nickname)}</div>` : ""}
-				<div class="mine-rotulo">${slot != null ? `<span class="series-chip" style="background:${SERIES[slot]}" title="${t("Its colour on the chart")}"></span>` : ""}${escapeHtml(s.rotulo)}</div>
+				<div class="mine-rotulo">${slot != null ? `<span class="series-chip" style="background:var(${SERIES[slot]})" title="${t("Its colour on the chart")}"></span>` : ""}${escapeHtml(s.rotulo)}</div>
 				<div class="item-meta">${place}</div>
 			</div>
 		</div>
