@@ -11,10 +11,6 @@ import { getStatus } from "./schedules.js";
 // found, we fall back to the single closest station to the destination.
 const DEST_PRICE_RADIUS_M = 10000;
 
-// Leaving the route to reach a station and coming back is estimated as twice
-// its straight-line distance from the route (no extra routing requests).
-const DETOUR_FACTOR = 2;
-
 export function priceFor(station, fuel) {
 	return fuel === "gasolina" ? station.gasolina_95 : station.gasoleo_a;
 }
@@ -66,11 +62,13 @@ function estimateDestinationPrice(stations, totalDistanceM, priceOf) {
  * @param {number} opts.totalDistanceM  route length
  * @param {object} opts.car  { fuel, consumption, tankSize, initialFuel, stopMin, stopMax }
  * @param {Date} opts.departure
+ * @param {(station: object) => { distance: number, duration: number | null }} opts.detourOf
+ *        what leaving the route for a station and coming back adds (detours.js)
  * @param {number} [opts.k]  how many alternative plans to return
  * @returns {{ plans: object[], diagnosis: object | null }} diagnosis explains
  *          why `plans` is empty: { reason: "no_car" | "bad_range" | "low_start" | "gap", ... }
  */
-export function planStops(stations, { totalDistanceM, car, departure, k = 5 }) {
+export function planStops(stations, { totalDistanceM, car, departure, detourOf, k = 5 }) {
 	const { consumption, tankSize, stopMin, stopMax, fuel } = car;
 	if (!(consumption > 0) || !(tankSize > 0)) {
 		return { plans: [], diagnosis: { reason: "no_car" } };
@@ -112,8 +110,7 @@ export function planStops(stations, { totalDistanceM, car, departure, k = 5 }) {
 	const departFuel = (i) => (nodes[i].isStart ? initialFuel : tankSize);
 
 	// Going to the station and back to the route isn't free either.
-	const detourMOf = (station) => DETOUR_FACTOR * (station.distance_from_route ?? 0);
-	const detourCostOf = (station) => detourMOf(station) * litersPerMeter * priceOf(station);
+	const detourCostOf = (station) => detourOf(station).distance * litersPerMeter * priceOf(station);
 
 	// dp[j] is an array of up to k candidates, sorted by (stops, cost).
 	// Each candidate: { stops, cost, prev, prevCandIdx, fuelOnArrival, pathKey }
@@ -121,6 +118,9 @@ export function planStops(stations, { totalDistanceM, car, departure, k = 5 }) {
 	dp[0] = [{ stops: 0, cost: 0, prev: -1, prevCandIdx: -1, fuelOnArrival: initialFuel, pathKey: "s" }];
 
 	function insertCandidate(list, cand) {
+		// Most candidates wouldn't make the list: skip sorting it for them.
+		const worst = list[k - 1];
+		if (worst && (cand.stops - worst.stops || cand.cost - worst.cost) >= 0) return;
 		if (list.some((c) => c.pathKey === cand.pathKey)) return;
 		list.push(cand);
 		list.sort((a, b) => a.stops - b.stops || a.cost - b.cost);
@@ -214,7 +214,7 @@ export function planStops(stations, { totalDistanceM, car, departure, k = 5 }) {
 					station,
 					eta,
 					status,
-					detourM: detourMOf(station),
+					detour: detourOf(station),
 					arrivalFuel: cand.fuelOnArrival,
 					litersBought,
 					pricePerLiter,

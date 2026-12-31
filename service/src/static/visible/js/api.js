@@ -79,6 +79,18 @@ export async function getPricesOnRoute(hash, idx, query = {}) {
 		.then((x) => x.json());
 }
 
+// How much longer the route gets by stopping at each station (33 at most):
+// [{ station, distance, duration }], without the ones it can't work out.
+export async function getDetours(hash, idx, stations) {
+	return await fetch(`${API_LOCATION}/route/${hash}/${idx}/detours`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ stations }),
+	})
+		.then(checkOk)
+		.then((x) => x.json());
+}
+
 // { fuel, consumption, tank_size, stop_min, stop_max }; any of them may be null.
 export async function updateCar(car) {
 	await fetch(API_LOCATION + "/user/car", {

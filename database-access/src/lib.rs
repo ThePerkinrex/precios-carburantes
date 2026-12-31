@@ -371,6 +371,16 @@ const MIGRATIONS: &[&[&str]] = &[
             PRIMARY KEY (combustible, fecha)
         ) WITHOUT ROWID",
     ],
+    // The extra meters and seconds of stopping at a station instead of staying on the route,
+    // as OSRM gives them. A cache: it goes with its route.
+    &["CREATE TABLE route_detours (
+            hash TEXT NOT NULL REFERENCES routes(hash) ON DELETE CASCADE,
+            route_idx INTEGER NOT NULL,
+            station_id INTEGER NOT NULL,
+            distance REAL NOT NULL,
+            duration REAL NOT NULL,
+            PRIMARY KEY (hash, route_idx, station_id)
+        ) WITHOUT ROWID"],
 ];
 
 pub const DEFAULT_DB_PATH: &str = "precios_carburantes.db";

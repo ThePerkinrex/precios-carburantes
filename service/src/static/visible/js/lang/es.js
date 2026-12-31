@@ -240,6 +240,7 @@ export default {
 	"Trip options": "Alternativas de viaje",
 	"Minimize panel": "Minimizar panel",
 	"~{km} km detour": "~{km} km desvío",
+	"{km} km, {min} min detour": "{km} km y {min} min de desvío",
 	"Arriving with: {liters} L": "Llegada: {liters} L",
 	"Fill up: {liters} L ({price} €/L)": "Reposta: {liters} L ({price} €/L)",
 	"Option {i} (no stops)": "Opción {i} (sin paradas)",

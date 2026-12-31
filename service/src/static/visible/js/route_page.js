@@ -32,9 +32,16 @@ import { addMenuControl } from "./map_menu.js";
 import { getLogos } from "./logos.js";
 import { createTripAlternativesPanel } from "./trip_alternatives.js";
 import { MyStations } from "./my_stations.js";
+import { Detours, detourText } from "./detours.js";
 import { arrivalTime, planStops, statusAt } from "./fuel_planner.js";
 import { LOCALE, t } from "./i18n.js";
 import { addTiles } from "./tiles.js";
+
+// How many plans to offer.
+const PLANS = 5;
+// Settings change in bursts (typing, sliders): wait for them to settle before
+// asking for detours.
+const DETOURS_DELAY_MS = 400;
 
 const STATUS_TEXT = {
 	open: t("open"),
@@ -153,6 +160,10 @@ async function load() {
 	// newer one (e.g. if the user drags the distance slider twice quickly).
 	let requestToken = 0;
 
+	const detours = new Detours(hash, route_idx);
+	// Same, for the detours that the plans shown are waiting for.
+	let plansToken = 0;
+
 	let carSettings = null;
 	let departure = new Date();
 	let distance = null;
@@ -180,6 +191,22 @@ async function load() {
 	// fires this before the popup pans into view (stations.js).
 	map.on("popupopen", () => {
 		if (isPhone()) alternativesPanel.minimize();
+	});
+
+	// The popup opens with the estimated detour, until the real one arrives.
+	map.on("popupopen", async ({ popup }) => {
+		const id = popup.getElement()?.querySelector(".route-detour")?.dataset.station;
+		const station = id && price_data?.find((s) => String(s.id) === id);
+		if (!station || !detours.isPending(station)) return;
+		try {
+			await detours.load([station]);
+		} catch (e) {
+			console.error("No se pudo calcular el desvío", e);
+			return;
+		}
+		// Looked up again: the popup may have been redrawn, or closed.
+		const el = document.querySelector(`.route-detour[data-station="${id}"]`);
+		if (el) el.textContent = popupDetour(station);
 	});
 
 	blacklist.on("add", (stationId) => {
@@ -265,17 +292,21 @@ async function load() {
 	// Clusters split and merge as the map zooms, and appear as it pans.
 	map.on("moveend", placeStopBadges);
 
+	function popupDetour(eess) {
+		const text = detourText(detours.of(eess));
+		return text && `• ${text}`;
+	}
+
 	// The default popup, plus when we'd get there and whether it's open then.
 	function buildPopupContent(eess, blacklist, context) {
 		const eta = arrivalTime(eess, departure);
 		const time = eta.toLocaleTimeString(LOCALE, { hour: "2-digit", minute: "2-digit", hour12: false });
 		const status = statusAt(eess, eta);
-		const detourKm = (2 * (eess.distance_from_route ?? 0)) / 1000;
 		return `
 			<div class="route-eta ${status}">
 				${t("Arriving ~{time}", { time })}: <b>${STATUS_TEXT[status]}</b>
 				• km ${(eess.distance_along_route / 1000).toFixed(1)}
-				${detourKm >= 0.1 ? `• ${t("~{km} km detour", { km: detourKm.toFixed(1) })}` : ""}
+				<span class="route-detour" data-station="${eess.id}">${popupDetour(eess)}</span>
 			</div>
 			${buildDefaultPopupContent(eess, blacklist, context)}`;
 	}
@@ -310,7 +341,8 @@ async function load() {
 		stationsLayer.markers.on("animationend", placeStopBadges);
 	}
 
-	function reloadStops() {
+	async function reloadStops() {
+		const token = ++plansToken;
 		if (!carSettings) return;
 		if (!price_data) {
 			alternativesPanel.update({ plans: [], diagnosis: { reason: "loading" } }, departure);
@@ -326,12 +358,25 @@ async function load() {
 				Number.isFinite(s.distance_along_route),
 		);
 
-		const result = planStops(stations, {
-			totalDistanceM: route.distance,
-			car: carSettings,
-			departure,
-		});
-		alternativesPanel.update(result, departure);
+		const plan = (k) =>
+			planStops(stations, {
+				totalDistanceM: route.distance,
+				car: carSettings,
+				departure,
+				detourOf: (station) => detours.of(station),
+				k,
+			});
+		const cancelled = () => token !== plansToken;
+
+		// The plans with what's known already, then with the real detours.
+		alternativesPanel.update(plan(PLANS), departure);
+		await new Promise((resolve) => setTimeout(resolve, DETOURS_DELAY_MS));
+		try {
+			await detours.refine((k) => plan(k).plans, PLANS, cancelled);
+		} catch (e) {
+			console.error("No se pudieron calcular los desvíos", e);
+		}
+		if (!cancelled()) alternativesPanel.update(plan(PLANS), departure);
 	}
 
 	// The car profile as the server stores it (initialFuel stays local).

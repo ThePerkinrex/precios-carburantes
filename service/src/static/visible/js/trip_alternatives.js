@@ -1,6 +1,7 @@
 // Bottom panel listing the fuel-stop plans from fuel_planner.js. One plan is
 // selected at a time (the first by default); the page highlights its stops.
 
+import { detourText } from "./detours.js";
 import { LOCALE, t, tn } from "./i18n.js";
 
 const STATUS_FLAGS = {
@@ -106,11 +107,11 @@ export function createTripAlternativesPanel(options = {}) {
 		}
 
 		const km = (s.station.distance_along_route / 1000).toFixed(1);
-		const detour = s.detourM >= 100 ? ` • ${t("~{km} km detour", { km: (s.detourM / 1000).toFixed(1) })}` : "";
+		const detour = detourText(s.detour);
 		const details = document.createElement("div");
 		details.className = "trip-stop-details";
 		details.innerHTML = `
-			km ${km} • ${formatTime(s.eta, departure)}${detour}<br>
+			km ${km} • ${formatTime(s.eta, departure)}${detour && ` • ${detour}`}<br>
 			${t("Arriving with: {liters} L", { liters: s.arrivalFuel.toFixed(1) })} • ${t("Fill up: {liters} L ({price} €/L)", {
 				liters: s.litersBought.toFixed(1),
 				price: s.pricePerLiter.toFixed(3),

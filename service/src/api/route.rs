@@ -1,3 +1,5 @@
+mod detours;
+mod line;
 mod prices;
 
 use axum::{
@@ -119,8 +121,41 @@ struct RouteResponse {
 static OSRM_LAST_REQUEST: Mutex<Option<Instant>> = Mutex::const_new(None);
 const OSRM_MIN_INTERVAL: Duration = Duration::from_secs(1);
 
-/// Must be called with `OSRM_LAST_REQUEST` held (see `find_routes`).
-async fn query_osrm(waypoints: &[Waypoint]) -> Result<RouteOSRMResponse, RouteError> {
+/// Holding the lock this long keeps everyone else's searches waiting.
+const OSRM_TIMEOUT: Duration = Duration::from_secs(30);
+
+/// Sends a request once the server's rate limit allows it, and returns the
+/// answer's body, also for errors (OSRM explains them in it). `last_request`
+/// is `OSRM_LAST_REQUEST`, locked.
+async fn osrm_get(
+    last_request: &mut Option<Instant>,
+    client: reqwest::ClientBuilder,
+    url: &str,
+) -> Result<String, RouteError> {
+    let client = client.timeout(OSRM_TIMEOUT).build()?;
+    if let Some(last) = *last_request {
+        tokio::time::sleep_until(last + OSRM_MIN_INTERVAL).await;
+    }
+    tracing::info!("URL: {url}");
+    let answer = async {
+        let resp = client.get(url).send().await?;
+        let status = resp.status();
+        Ok::<_, reqwest::Error>((status, resp.text().await?)) // raw text, not .json()
+    }
+    .await;
+    *last_request = Some(Instant::now());
+
+    let (status, body) = answer?;
+    if !status.is_success() {
+        tracing::warn!("OSRM status={status} body={body}");
+    }
+    Ok(body)
+}
+
+async fn query_osrm(
+    last_request: &mut Option<Instant>,
+    waypoints: &[Waypoint],
+) -> Result<RouteOSRMResponse, RouteError> {
     const BASE_URI: &str = "https://router.project-osrm.org/route/v1/driving/";
     let url = format!(
         "{BASE_URI}{}?annotations=distance,duration&overview=full&alternatives=3",
@@ -130,21 +165,10 @@ async fn query_osrm(waypoints: &[Waypoint]) -> Result<RouteOSRMResponse, RouteEr
             .collect::<Vec<_>>()
             .join(";")
     );
-    tracing::info!("URL: {url}");
-
-    // tracing::info!("{}", reqwest::get(&url).await?.text().await?);
 
     let client = reqwest::Client::builder()
-        .user_agent("precios-carburantes/0.1 (contact: theperkinrex@gmail.com)")
-        .build()?;
-
-    let resp = client.get(&url).send().await?;
-    let status = resp.status();
-    let body = resp.text().await?; // read raw text, not .json()
-
-    if !status.is_success() {
-        tracing::warn!("OSRM status={status} body={body}");
-    }
+        .user_agent("precios-carburantes/0.1 (contact: theperkinrex@gmail.com)");
+    let body = osrm_get(last_request, client, &url).await?;
 
     let parsed: RouteOSRMResponse = match serde_json::from_str(&body) {
         Ok(p) => p,
@@ -278,11 +302,7 @@ async fn find_routes(pool: DbPool, waypoints: &[Waypoint]) -> Result<String, Rou
         return Ok(hash);
     }
 
-    if let Some(last) = *last_request {
-        tokio::time::sleep_until(last + OSRM_MIN_INTERVAL).await;
-    }
-    let data = query_osrm(waypoints).await;
-    *last_request = Some(Instant::now());
+    let data = query_osrm(&mut last_request, waypoints).await;
     drop(last_request);
 
     let data = serde_json::to_string(&data?)?;
@@ -417,6 +437,7 @@ pub fn get_router() -> Router<DbPool> {
         .route("/{hash}", get(get_routes).delete(forget_search))
         .route("/{hash}/{route_idx}", get(get_route))
         .nest("/{hash}/{route_idx}/prices", prices::get_router())
+        .nest("/{hash}/{route_idx}/detours", detours::get_router())
 }
 
 #[cfg(test)]
