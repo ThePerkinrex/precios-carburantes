@@ -1,0 +1,31 @@
+/* A stop sent to the driver: big buttons, one per app. */
+
+.stop-apps {
+	display: flex;
+	flex-direction: column;
+	gap: 10px;
+	margin-top: 16px;
+}
+
+.stop-apps:empty {
+	display: none;
+}
+
+.stop-apps a {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 10px;
+	min-height: 56px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	color: var(--ink);
+	font-size: 1.1rem;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.stop-apps img {
+	width: 28px;
+	height: 28px;
+}

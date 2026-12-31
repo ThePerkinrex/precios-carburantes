@@ -3,7 +3,7 @@ use axum::{
     extract::{Path, Query, State},
     routing::get,
 };
-use rusqlite::params;
+use rusqlite::{OptionalExtension, params};
 use serde::{Deserialize, Serialize};
 
 use crate::{DbPool, error::AppError};
@@ -99,6 +99,42 @@ async fn get_latest_station_data(pool: DbPool) -> Result<Vec<EstacionPrecio>, Ap
     }
 
     Ok(estaciones)
+}
+
+/// What the page of a stop sent to the driver shows.
+#[derive(Serialize)]
+struct StationPlace {
+    id: i64,
+    rotulo: Option<String>,
+    direccion: Option<String>,
+    municipio: Option<String>,
+    latitud: f64,
+    longitud: f64,
+}
+
+async fn station_place(
+    State(pool): State<DbPool>,
+    Path(id): Path<i64>,
+) -> Result<Json<StationPlace>, AppError> {
+    pool.get()?
+        .query_row(
+            "SELECT id, rotulo, direccion, municipio, latitud, longitud FROM estaciones
+             WHERE id = ?1 AND latitud IS NOT NULL AND longitud IS NOT NULL",
+            [id],
+            |r| {
+                Ok(StationPlace {
+                    id: r.get(0)?,
+                    rotulo: r.get(1)?,
+                    direccion: r.get(2)?,
+                    municipio: r.get(3)?,
+                    latitud: r.get(4)?,
+                    longitud: r.get(5)?,
+                })
+            },
+        )
+        .optional()?
+        .map(Json)
+        .ok_or(AppError::FileNotFound)
 }
 
 async fn latest_prices(State(pool): State<DbPool>) -> Result<Json<Vec<EstacionPrecio>>, AppError> {
@@ -483,6 +519,7 @@ pub fn get_router() -> Router<DbPool> {
         .route("/prices/provinces", get(province_prices))
         .route("/prices/forecast", get(price_forecast))
         .route("/prices/wholesale", get(wholesale_prices))
+        .route("/{id}/place", get(station_place))
         .route("/{id}/history", get(price_history_station))
         .route("/{id}/forecast", get(station_forecast))
         .nest("/user", user::get_router())

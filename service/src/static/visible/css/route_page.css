@@ -103,6 +103,30 @@
 	margin-top: 8px;
 }
 
+.trip-control-link {
+	display: flex;
+	gap: 6px;
+}
+
+.trip-control-link input {
+	flex: 1;
+	min-width: 0;
+}
+
+.trip-control-copy {
+	display: grid;
+	place-items: center;
+	flex: none;
+	width: 44px;
+	min-height: 44px;
+	padding: 0;
+	border: 1px solid var(--accent);
+	border-radius: 8px;
+	background: var(--accent);
+	color: var(--accent-ink);
+	cursor: pointer;
+}
+
 .trip-control-share-close {
 	margin-top: 6px;
 	min-height: 44px;

@@ -30,15 +30,23 @@
 	transition: opacity 0.15s ease-in-out;
 }
 
+/* Everything under the header scrolls together: on a phone the trip's box
+   can be taller than the sheet by itself. */
+.trip-panel-body {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding-right: 4px;
+}
+
 .trip-plans-list {
 	opacity: 1;
 	transition: opacity 0.2s ease-in-out 0.05s;
-	overflow-y: auto;
 	display: flex;
 	flex-direction: column;
 	gap: 12px;
 	padding-top: 8px;
-	padding-right: 4px;
 }
 
 .trip-panel-header {

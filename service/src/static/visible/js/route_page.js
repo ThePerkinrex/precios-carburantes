@@ -33,6 +33,7 @@ import { getLogos } from "./logos.js";
 import { createTripAlternativesPanel } from "./trip_alternatives.js";
 import { MyStations } from "./my_stations.js";
 import { createCopilot } from "./copilot.js";
+import { copilotSetupForm, DEFAULT_SETUP } from "./copilot_setup.js";
 import { Detours, detourText } from "./detours.js";
 import { arrivalTime, planStops, statusAt } from "./fuel_planner.js";
 import { LOCALE, t } from "./i18n.js";
@@ -43,6 +44,11 @@ const PLANS = 5;
 // Settings change in bursts (typing, sliders): wait for them to settle before
 // asking for detours.
 const DETOURS_DELAY_MS = 400;
+
+const icon = (path) =>
+	`<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${path}</svg>`;
+const COPY_ICON = icon('<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4V4h11v1"/>');
+const COPIED_ICON = icon('<path d="M5 12l5 5 9-10"/>');
 
 const STATUS_TEXT = {
 	open: t("open"),
@@ -155,6 +161,14 @@ async function load() {
 	// blacklist is saved with it only when it's the user's own.
 	let trip = loadedTrip;
 
+	// Someone else's trip is planned with their car, brands and stations, so
+	// that both see the same plans. Changes to them last as long as the page.
+	const owners = loadedTrip?.owner_settings ?? null;
+	if (owners) {
+		state = { ...state, car: owners.car, filter: owners.filter };
+		myStations = MyStations.of(owners);
+	}
+
 	// Currently-rendered station layer, so we can tear it down and rebuild
 	// it whenever the "distance from route" setting changes.
 	let stationsLayer = null;
@@ -181,6 +195,7 @@ async function load() {
 		detours,
 		getStations: usableStations,
 		getCar: () => carSettings,
+		getSetup: () => trip?.copilot ?? DEFAULT_SETUP,
 		onToggle: (on) => {
 			if (on) routeOptions?.close();
 			history.replaceState(null, "", location.pathname + location.search + (on ? "#copilot" : ""));
@@ -196,6 +211,10 @@ async function load() {
 		},
 	});
 	const tripControl = addTripControl();
+	// The sheet isn't part of the map, but using it closes the map's dropdowns too.
+	alternativesPanel.tripSlot
+		.closest(".trip-alternatives-panel")
+		.addEventListener("click", () => map.fire("mappanelopen", { id: "trip-options" }));
 
 	// Phones: the bottom sheet covers half the map, so it gets out of the way
 	// when something on the map (a station popup, the car panel) needs room.
@@ -345,7 +364,7 @@ async function load() {
 			filter: state.filter,
 			onFilterChange: (filter) => {
 				station_filter = filter;
-				updateFilter(filter);
+				if (!owners) updateFilter(filter);
 				reloadStops();
 			},
 			blacklist,
@@ -413,6 +432,9 @@ async function load() {
 	routeOptions = addRouteOptionsControl(map, {
 		position: "topleft",
 		initialDistance: trip?.max_distance ?? undefined,
+		// Nor the distance, car and fuel this browser remembers.
+		persist: !owners,
+		carTitle: owners ? t("{user}'s car", { user: trip.owner }) : undefined,
 		initialCar: {
 			fuel: state.car.fuel,
 			consumption: state.car.consumption,
@@ -438,7 +460,7 @@ async function load() {
 		onCarChange: (car) => {
 			carSettings = car;
 			const serverCar = JSON.stringify(toServerCar(car));
-			if (serverCar !== savedCar) {
+			if (!owners && serverCar !== savedCar) {
 				savedCar = serverCar;
 				updateCar(toServerCar(car)).catch((e) => console.error("No se pudo guardar el coche", e));
 			}
@@ -453,7 +475,7 @@ async function load() {
 		},
 	});
 
-	if (location.hash === "#copilot") copilot.setOn(true);
+	if (location.hash === "#copilot" || (owners && (trip.copilot ?? DEFAULT_SETUP).start)) copilot.setOn(true);
 
 	// Box at the top of the plans sheet: which saved trip this is, and
 	// saving / renaming / sharing it.
@@ -461,6 +483,18 @@ async function load() {
 		const box = alternativesPanel.tripSlot;
 		let message = tripError ?? "";
 		let shareUrl = null;
+		let setup = null; // kept while the box is redrawn, so it stays open
+		if (trip?.owned) showSetup();
+
+		function showSetup() {
+			setup = copilotSetupForm(trip.id, trip.copilot, {
+				onChange: (copilotSetup) => {
+					trip.copilot = copilotSetup;
+					copilot.refresh();
+				},
+				onError: showError,
+			});
+		}
 
 		function defaultName() {
 			const from = waypoints[0]?.name;
@@ -479,7 +513,13 @@ async function load() {
 					max_distance: distance,
 					blacklist: [...blacklist.blacklist],
 				});
+				if (owners) {
+					// A copy is planned with the user's own car and stations.
+					location.assign(routePageUrl(hash, route_idx, id));
+					return;
+				}
 				trip = { id, name, owned: true, owner: state.display_name };
+				showSetup();
 				message = "";
 				shareUrl = null;
 				setTripInUrl(hash, route_idx, id);
@@ -506,13 +546,20 @@ async function load() {
 				shareUrl = (await createTripShare(trip.id)).url;
 				message = "";
 				render();
+				showLink();
 				await navigator.clipboard?.writeText(shareUrl);
 				message = t("Link copied.");
 				render();
+				showLink();
 			} catch (e) {
 				if (shareUrl) render(); // clipboard refused: the link is still shown
 				else showError(e);
 			}
+		}
+
+		// On a small screen the sheet may be scrolled away from it.
+		function showLink() {
+			box.querySelector(".trip-control-share")?.scrollIntoView({ block: "nearest" });
 		}
 
 		function button(text, onClick) {
@@ -542,13 +589,12 @@ async function load() {
 				const note = document.createElement("div");
 				note.className = "trip-control-note";
 				note.textContent =
-					t("Shared with you: changes to the excluded stations aren't saved until you save a copy.");
+					t("Planned with {user}'s car, brands and stations. Your changes aren't saved.", { user: trip.owner });
 				box.append(title, note);
 				actions.append(button(t("Save a copy"), save));
 			}
 			if (!box.contains(title)) box.append(title);
 			box.append(actions);
-
 			if (shareUrl) {
 				const shareBox = document.createElement("div");
 				shareBox.className = "trip-control-share";
@@ -566,7 +612,26 @@ async function load() {
 					render();
 				});
 				close.className = "trip-control-share-close";
-				shareBox.append(input, note, close);
+				const copy = button("", async () => {
+					try {
+						await navigator.clipboard.writeText(input.value);
+						copy.innerHTML = COPIED_ICON;
+						copy.title = t("Copied");
+					} catch {
+						// Refused: leave it selected, to copy by hand.
+						input.select();
+						copy.title = t("Couldn't copy");
+					}
+					copy.setAttribute("aria-label", copy.title);
+				});
+				copy.className = "trip-control-copy";
+				copy.innerHTML = COPY_ICON;
+				copy.title = t("Copy link");
+				copy.setAttribute("aria-label", copy.title);
+				const linkRow = document.createElement("div");
+				linkRow.className = "trip-control-link";
+				linkRow.append(input, copy);
+				shareBox.append(linkRow, note, close);
 				box.append(shareBox);
 			}
 
@@ -576,6 +641,9 @@ async function load() {
 				msg.textContent = message;
 				box.append(msg);
 			}
+
+			// Last, so that a new link shows up right under the Share button.
+			if (setup) box.append(setup);
 		}
 
 		function showError(e) {

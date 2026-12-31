@@ -2,6 +2,7 @@
 // the car along the route and says where to stop next, with no map to search.
 
 import { advise, RouteProgress } from "./copilot_advice.js";
+import { APPS, DEFAULT_SETUP, stopLink } from "./copilot_setup.js";
 import { detourText } from "./detours.js";
 import { LOCALE, t } from "./i18n.js";
 import { formatDuration } from "./route.js";
@@ -13,16 +14,6 @@ const WHEN = [
 	["60", t("Within 1 hour")],
 	["best", t("Best price")],
 ];
-
-const APPS = {
-	waze: { name: "Waze", icon: "/files/images/waze.svg", url: (w) => `https://waze.com/ul?${new URLSearchParams({ ll: w, navigate: "yes" })}` },
-	google: { name: "Google Maps", icon: "/files/images/google_maps.svg", url: (w) => `https://www.google.com/maps/dir/?${new URLSearchParams({ api: "1", destination: w })}` },
-	apple: { name: "Apple Maps", icon: "/files/images/apple_maps.png", url: (w) => `https://maps.apple.com/?${new URLSearchParams({ daddr: w })}` },
-};
-
-// What can be done with a stop: the app that opens it, and the one that the
-// links sent to the driver open in.
-const DEFAULT_SHARING = { open: "waze", link: "waze" };
 
 // Positions less precise than this say little about where on the route it is.
 const MAX_ACCURACY_M = 2000;
@@ -47,9 +38,10 @@ const time = (date) => date.toLocaleTimeString(LOCALE, { hour: "2-digit", minute
  * @param {import("./detours.js").Detours} opts.detours
  * @param {() => object[] | null} opts.getStations  the ones that can be used; null while they load
  * @param {() => object | null} opts.getCar
+ * @param {() => object} [opts.getSetup]  what can be done with a stop (copilot_setup.js)
  * @param {(on: boolean) => any} [opts.onToggle]
  */
-export function createCopilot(map, { route, id, detours, getStations, getCar, sharing = DEFAULT_SHARING, onToggle }) {
+export function createCopilot(map, { route, id, detours, getStations, getCar, getSetup = () => DEFAULT_SETUP, onToggle }) {
 	const progress = new RouteProgress(route);
 	const storageKey = `copilot:${id}`;
 
@@ -279,7 +271,20 @@ export function createCopilot(map, { route, id, detours, getStations, getCar, sh
 	}
 
 	const where = (s) => `${s.latitud},${s.longitud}`;
-	const link = (s) => APPS[sharing.link].url(where(s));
+
+	// The first one is the main button.
+	function actionsHtml(s) {
+		const { apps, send, copy } = getSetup();
+		const actions = [
+			...apps.map((key) => APPS[key]).map(
+				(app) => (main) =>
+					`<a class="${main}" href="${escapeHtml(app.url(where(s)))}" target="_blank" rel="noopener noreferrer"><img src="${app.icon}" alt="">${t("Open in {app}", { app: app.name })}</a>`,
+			),
+			send && ((main) => `<button type="button" class="${main}" data-do="send">${t("Send to driver")}</button>`),
+			copy && ((main) => `<button type="button" class="${main}" data-do="copy">${t("Copy link")}</button>`),
+		].filter(Boolean);
+		return actions.length ? `<div class="copilot-actions">${actions.map((html, i) => html(i ? "" : "primary")).join("")}</div>` : "";
+	}
 
 	function stopHtml(a) {
 		const { stop } = a;
@@ -288,7 +293,6 @@ export function createCopilot(map, { route, id, detours, getStations, getCar, sh
 		if (stop.status === "closesSoon") facts.push(t("closes soon"));
 		if (stop.status === "unknown") facts.push(t("unknown hours"));
 		const { text, urgent } = note(a);
-		const app = APPS[sharing.open];
 		return `
 			<div class="copilot-board">
 				<div>
@@ -303,11 +307,7 @@ export function createCopilot(map, { route, id, detours, getStations, getCar, sh
 				</div>
 			</div>
 			${text ? `<p class="copilot-note${urgent ? " urgent" : ""}">${escapeHtml(text)}</p>` : ""}
-			<div class="copilot-actions">
-				<a class="primary" href="${escapeHtml(app.url(where(s)))}" target="_blank" rel="noopener noreferrer"><img src="${app.icon}" alt="">${t("Open in {app}", { app: app.name })}</a>
-				<button type="button" data-do="send">${t("Send to driver")}</button>
-				<button type="button" data-do="copy">${t("Copy link")}</button>
-			</div>
+			${actionsHtml(s)}
 			${a.options.length > 1 ? `<button type="button" class="copilot-row" data-do="others"><span>${t("Not this one?")}</span><b>${t("Other stations")}</b></button>` : ""}`;
 	}
 
@@ -467,23 +467,26 @@ export function createCopilot(map, { route, id, detours, getStations, getCar, sh
 	});
 
 	async function share(button, stop, action) {
-		const url = link(stop.station);
+		const url = stopLink(stop.station, getSetup().link);
 		const text = t("Next stop: {station}, {town}, in {km} km", {
 			station: stop.station.rotulo ?? "",
 			town: stop.station.municipio ?? "",
 			km: km(stop.distance),
 		});
-		try {
-			if (action === "send" && navigator.share) {
+		if (action === "send" && navigator.share) {
+			try {
 				await navigator.share({ text, url });
 				return;
+			} catch (e) {
+				if (e.name === "AbortError") return; // they closed the menu
 			}
-			// No share menu here (most computers): copy the whole message.
+		}
+		// No share menu here (most computers): copy the whole message.
+		try {
 			await navigator.clipboard.writeText(action === "send" ? `${text}\n${url}` : url);
 			button.textContent = t("Copied");
-		} catch (e) {
-			// Closing the share menu isn't an error.
-			if (e.name !== "AbortError") button.textContent = t("Couldn't copy");
+		} catch {
+			button.textContent = t("Couldn't copy");
 		}
 	}
 

@@ -5,8 +5,9 @@
 import { deleteMyStation, getMyStations, putMyStation } from "./api.js";
 
 export class MyStations {
-	// `records`: what getMyStations returns.
-	constructor(records = []) {
+	// `records`: what getMyStations returns. `local` keeps changes in this page.
+	constructor(records = [], { local = false } = {}) {
+		this.local = local;
 		this.byId = new Map(records.map((r) => [r.id, r]));
 		this.listeners = new Set();
 	}
@@ -19,6 +20,12 @@ export class MyStations {
 			console.error("Couldn't load your stations", e);
 			return new MyStations();
 		}
+	}
+
+	// Someone else's lists, for a trip they shared: they can't be changed for real.
+	static of({ saved, hidden }) {
+		const records = (ids, kind) => ids.map((id) => ({ id, kind, nickname: null }));
+		return new MyStations([...records(saved, "saved"), ...records(hidden, "hidden")], { local: true });
 	}
 
 	// handler(id, record or undefined) after every change, and again if it's undone.
@@ -62,7 +69,7 @@ export class MyStations {
 		else this.byId.delete(id);
 		this.#emit(id);
 		try {
-			await request();
+			if (!this.local) await request();
 		} catch (e) {
 			if (before) this.byId.set(id, before);
 			else this.byId.delete(id);

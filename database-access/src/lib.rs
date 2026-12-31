@@ -381,6 +381,9 @@ const MIGRATIONS: &[&[&str]] = &[
             duration REAL NOT NULL,
             PRIMARY KEY (hash, route_idx, station_id)
         ) WITHOUT ROWID"],
+    // What the co-pilot offers whoever the trip is shared with, as JSON (CopilotSetup in
+    // service/src/api/trips.rs). NULL until the owner sets it up.
+    &["ALTER TABLE trips ADD COLUMN copilot TEXT"],
 ];
 
 pub const DEFAULT_DB_PATH: &str = "precios_carburantes.db";

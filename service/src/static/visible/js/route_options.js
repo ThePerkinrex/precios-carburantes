@@ -10,6 +10,7 @@
 import { DEFAULT_CAR } from "./car.js";
 import { t } from "./i18n.js";
 import { fitToScreen, onlyOneOpen } from "./map_panels.js";
+import { escapeHtml } from "./stations.js";
 
 // Sliders: the panel holds settings (distance, departure, car).
 const OPTIONS_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M20 6h0M4 12h4M14 12h6M4 18h12"/><circle cx="17" cy="6" r="2"/><circle cx="11" cy="12" r="2"/><circle cx="19" cy="18" r="2"/></svg>`;
@@ -65,6 +66,7 @@ function fuelToKm(liters, consumption) {
  * @param {object} [options]
  * @param {object} [options.initialCar]  the saved car profile; missing fields
  *        fall back to the legacy local copy, then to DEFAULT_CAR
+ * @param {string} [options.carTitle]
  * @param {(car: object) => any} [options.onCarChange]  called with the whole
  *        car (including initialFuel) whenever a field changes
  * @param {(departure: Date) => any} [options.onDepartureChange]
@@ -79,6 +81,7 @@ export function addRouteOptionsControl(
 		distanceMax = 10000,
 		distanceStep = 100,
 		initialCar = {},
+		carTitle = t("My car"),
 		persist = true,
 		onDistanceChange,
 		onCarChange,
@@ -143,7 +146,7 @@ export function addRouteOptionsControl(
 				</div>
 				<input type="datetime-local" class="route-options-departure-input" value="${toLocalInputValue(departure)}">
 
-				<div class="route-options-section-title">${t("My car")}</div>
+				<div class="route-options-section-title">${escapeHtml(carTitle)}</div>
 				<div class="route-options-fuel">
 					<label>
 						<input type="radio" name="route-options-fuel" value="diesel" ${car.fuel === "diesel" ? "checked" : ""}>
@@ -220,6 +223,14 @@ export function addRouteOptionsControl(
 		const panels = onlyOneOpen(map, "route-options", () => setOpen(false));
 		this._panels = panels;
 		this._close = () => setOpen(false);
+		this._onKey = (e) => {
+			if (e.key === "Escape" && isOpen()) {
+				setOpen(false);
+				toggle.focus();
+			}
+		};
+		map.on("click", this._close);
+		document.addEventListener("keydown", this._onKey);
 
 		L.DomEvent.on(toggle, "click", () => setOpen(!isOpen()));
 
@@ -311,6 +322,8 @@ export function addRouteOptionsControl(
 	control.onRemove = function () {
 		this._close();
 		this._panels.dispose();
+		map.off("click", this._close);
+		document.removeEventListener("keydown", this._onKey);
 	};
 
 	control.addTo(map);

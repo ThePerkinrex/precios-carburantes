@@ -47,6 +47,11 @@ export async function updateFilter(newFilter) {
 	});
 }
 
+// Where a station is: { id, rotulo, direccion, municipio, latitud, longitud }.
+export async function getStationPlace(id) {
+	return await fetch(`${API_LOCATION}/${encodeURIComponent(id)}/place`).then(checkOk).then((x) => x.json());
+}
+
 // Kicks off route calculation for a list of [lat, lon] waypoints and
 // returns { hash }. The backend computes (or reuses a cached) route
 // synchronously, so the hash is immediately fetchable via getRoute().
@@ -116,9 +121,14 @@ export async function getTrips() {
 	return await fetch(API_LOCATION + "/trips").then(checkOk).then((x) => x.json());
 }
 
-// { id, name, hash, route_idx, max_distance, owned, owner, blacklist: [station ids] }
+// { id, name, hash, route_idx, max_distance, owned, owner, blacklist: [station ids],
+//   copilot: see copilot_setup.js, or null,
+//   owner_settings: null, or { car, filter, saved: [ids], hidden: [ids] } if it's someone else's }
 export async function getTrip(id) {
-	return await fetch(`${API_LOCATION}/trips/${id}`).then(checkOk).then((x) => x.json());
+	const trip = await fetch(`${API_LOCATION}/trips/${id}`).then(checkOk).then((x) => x.json());
+	const settings = trip.owner_settings;
+	if (settings) settings.filter = await mapFilterToArray(settings.filter);
+	return trip;
 }
 
 // -> { id }. Also how a shared trip is copied: pass the blacklist being shown.
@@ -132,7 +142,7 @@ export async function createTrip({ hash, route_idx, name, max_distance = null, b
 		.then((x) => x.json());
 }
 
-// `changes`: { name?, max_distance? }
+// `changes`: { name?, max_distance?, copilot? }
 export async function updateTrip(id, changes) {
 	await fetch(`${API_LOCATION}/trips/${id}`, {
 		method: "PATCH",

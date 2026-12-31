@@ -260,8 +260,9 @@ export default {
 	"Unsaved trip": "Viaje sin guardar",
 	"Save trip": "Guardar viaje",
 	"from {user}": "de {user}",
-	"Shared with you: changes to the excluded stations aren't saved until you save a copy.":
-		"Compartido contigo: los cambios en las gasolineras excluidas no se guardan hasta que guardes una copia.",
+	"Planned with {user}'s car, brands and stations. Your changes aren't saved.":
+		"Calculado con el coche, las marcas y las gasolineras de {user}. Tus cambios no se guardan.",
+	"{user}'s car": "Coche de {user}",
 	"Works for one person only: the first to open it. It expires in 7 days if nobody uses it.":
 		"Solo sirve para una persona: la primera que lo abra. Caduca en 7 días si nadie lo usa.",
 	"Error: {error}": "Error: {error}",
@@ -593,5 +594,15 @@ export default {
 	"Check the numbers: they don't look right.": "Revisa los números: no parecen correctos.",
 	"Next stop: {station}, {town}, in {km} km": "Próxima parada: {station}, {town}, a {km} km",
 	"Couldn't copy": "No se pudo copiar",
+	"What your co-pilot gets": "Lo que verá tu copiloto",
+	"They see your car, brands and stations, as you have them at the time.":
+		"Verá tu coche, tus marcas y tus gasolineras, tal como los tengas en ese momento.",
+	"Open the trip in the co-pilot": "Abrir el viaje en el copiloto",
+	"Buttons for a stop": "Botones para una parada",
+	"Links sent to the driver open in": "Los enlaces al conductor se abren en",
+	"Any app: the driver chooses": "Cualquier app: elige el conductor",
+	"Next stop": "Próxima parada",
+	"Another app": "Otra app",
+	"This station doesn't exist.": "Esta gasolinera no existe.",
 	"No": "No",
 };

@@ -6,6 +6,9 @@
 //! claimed a share link: the owner creates a single-use link, and the first
 //! user to open it gets read-only access to the trip (under the same id)
 //! until the owner revokes it. Everyone else still gets a 404 for the link.
+//!
+//! With the trip they also see what the owner's plans depend on (car, brand
+//! filter, saved and hidden stations), so that theirs come out the same.
 
 use std::collections::HashMap;
 
@@ -21,8 +24,12 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     DbPool,
-    api::route::{
-        RouteOSRMResponse, RouteSummary, forget_route_if_unused, load_route, require_route_access,
+    api::{
+        route::{
+            RouteOSRMResponse, RouteSummary, forget_route_if_unused, load_route,
+            require_route_access,
+        },
+        user::{CarProfile, get_user_state},
     },
     auth::ClientAuth,
     enroll::{hash_token, now, random_hex},
@@ -317,6 +324,62 @@ async fn create_trip(
     Ok(Json(CreatedTrip { id }))
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum NavApp {
+    Waze,
+    Google,
+    Apple,
+}
+
+/// The app that links to a stop open in.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum LinkApp {
+    /// Our own page for the station, to choose there.
+    Any,
+    Waze,
+    Google,
+    Apple,
+}
+
+/// What whoever gets the trip can do with a stop in the co-pilot.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+struct CopilotSetup {
+    /// Shared trips open in the co-pilot rather than in the normal map.
+    start: bool,
+    /// The apps it offers to open a stop in; the first one is the main button.
+    apps: Vec<NavApp>,
+    send: bool,
+    copy: bool,
+    link: LinkApp,
+}
+
+/// The owner's settings that a trip's plans depend on, as they are now.
+#[derive(Serialize)]
+struct OwnerSettings {
+    car: CarProfile,
+    filter: String,
+    saved: Vec<i64>,
+    hidden: Vec<i64>,
+}
+
+fn owner_settings(conn: &Connection, owner: &str) -> rusqlite::Result<OwnerSettings> {
+    let state = get_user_state(conn, owner, Vec::new())?;
+    let mut stmt =
+        conn.prepare("SELECT station_id FROM user_stations WHERE username = ?1 AND kind = ?2")?;
+    let mut stations = |kind: &str| {
+        stmt.query_map(params![owner, kind], |r| r.get(0))?
+            .collect::<rusqlite::Result<Vec<i64>>>()
+    };
+    Ok(OwnerSettings {
+        car: state.car,
+        filter: state.filter,
+        saved: stations("saved")?,
+        hidden: stations("hidden")?,
+    })
+}
+
 #[derive(Serialize)]
 struct Trip {
     id: String,
@@ -328,6 +391,9 @@ struct Trip {
     /// Display name of the owner.
     owner: String,
     blacklist: Vec<i64>,
+    copilot: Option<CopilotSetup>,
+    /// Only on trips shared by someone else.
+    owner_settings: Option<OwnerSettings>,
 }
 
 async fn get_trip(
@@ -349,6 +415,20 @@ async fn get_trip(
         .query_map(params![id], |r| r.get(0))?
         .collect::<Result<_, _>>()?;
 
+    let owned = access == Access::Owner;
+    let (owner, copilot): (String, Option<String>) = conn.query_row(
+        "SELECT username, copilot FROM trips WHERE id = ?1",
+        params![id],
+        |r| Ok((r.get(0)?, r.get(1)?)),
+    )?;
+    // Unreadable (from another version) is as good as not set up.
+    let copilot = copilot.and_then(|json| serde_json::from_str(&json).ok());
+    let owner_settings = if owned {
+        None
+    } else {
+        Some(owner_settings(&conn, &owner)?)
+    };
+
     let trip = conn.query_row(
         "SELECT t.id, t.name, t.hash, t.route_idx, t.max_distance,
             COALESCE(u.display_name, t.username)
@@ -362,9 +442,11 @@ async fn get_trip(
                 hash: r.get(2)?,
                 route_idx: r.get(3)?,
                 max_distance: r.get(4)?,
-                owned: access == Access::Owner,
+                owned,
                 owner: r.get(5)?,
                 blacklist,
+                copilot,
+                owner_settings,
             })
         },
     )?;
@@ -375,6 +457,7 @@ async fn get_trip(
 struct UpdateTrip {
     name: Option<String>,
     max_distance: Option<f64>,
+    copilot: Option<CopilotSetup>,
 }
 
 async fn update_trip(
@@ -387,10 +470,16 @@ async fn update_trip(
     require_owner(&conn, &id, &auth.username)?;
     let name = req.name.as_deref().map(validate_trip_name).transpose()?;
     validate_max_distance(req.max_distance)?;
+    let copilot = req
+        .copilot
+        .map(|c| serde_json::to_string(&c))
+        .transpose()
+        .map_err(|e| AppError::BadRequest(e.to_string().into()))?;
     conn.execute(
-        "UPDATE trips SET name = COALESCE(?2, name), max_distance = COALESCE(?3, max_distance)
+        "UPDATE trips SET name = COALESCE(?2, name), max_distance = COALESCE(?3, max_distance),
+            copilot = COALESCE(?4, copilot)
          WHERE id = ?1",
-        params![id, name, req.max_distance],
+        params![id, name, req.max_distance, copilot],
     )?;
     Ok(StatusCode::NO_CONTENT)
 }
@@ -608,4 +697,46 @@ pub fn get_router() -> Router<DbPool> {
             "/{id}/shares/{share_id}",
             axum::routing::delete(revoke_share),
         )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn owner_settings_are_the_owners() {
+        let dir = tempfile::tempdir().unwrap();
+        let manager = database_access::get_connection_manager(dir.path().join("t.db")).unwrap();
+        let conn = r2d2::ManageConnection::connect(&manager).unwrap();
+        conn.execute_batch(
+            "INSERT INTO user_configs (username, display_name, last_filter, fuel, avg_consumption)
+                VALUES ('ana', 'Ana', 'repsol', 'diesel', 5.5), ('leo', 'Leo', 'all', NULL, NULL);
+             INSERT INTO estaciones (id) VALUES (1), (2), (3);
+             INSERT INTO user_stations (username, station_id, kind, created_at)
+                VALUES ('ana', 1, 'saved', 0), ('ana', 2, 'hidden', 0), ('leo', 3, 'hidden', 0);",
+        )
+        .unwrap();
+
+        let ana = owner_settings(&conn, "ana").unwrap();
+        assert_eq!(ana.filter, "repsol");
+        assert_eq!((ana.saved, ana.hidden), (vec![1], vec![2]));
+        let car = serde_json::to_value(&ana.car).unwrap();
+        assert_eq!((&car["fuel"], &car["consumption"]), (&"diesel".into(), &5.5.into()));
+
+        // Someone who never changed anything.
+        let nobody = owner_settings(&conn, "eva").unwrap();
+        assert_eq!(nobody.filter, "all");
+        assert!(nobody.saved.is_empty() && nobody.hidden.is_empty());
+    }
+
+    #[test]
+    fn copilot_setup_rejects_unknown_apps() {
+        let setup = |app: &str| {
+            serde_json::from_str::<CopilotSetup>(&format!(
+                r#"{{"start":true,"apps":["{app}"],"send":true,"copy":false,"link":"any"}}"#
+            ))
+        };
+        assert_eq!(setup("waze").unwrap().apps, [NavApp::Waze]);
+        assert!(setup("evil").is_err());
+    }
 }

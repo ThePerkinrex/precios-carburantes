@@ -76,8 +76,10 @@ export function createTripAlternativesPanel(options = {}) {
 			<span>${t("Trip options")}</span>
 			<button class="trip-panel-toggle" aria-label="${t("Minimize panel")}">&#9650;</button>
 		</div>
-		<div class="trip-panel-trip"></div>
-		<div class="trip-plans-list"></div>
+		<div class="trip-panel-body">
+			<div class="trip-panel-trip"></div>
+			<div class="trip-plans-list"></div>
+		</div>
 	`;
 
 	document.body.appendChild(panel);

@@ -23,9 +23,9 @@ use crate::{
 pub struct UserState {
     username: String,
     display_name: String,
-    filter: String,
+    pub filter: String,
     roles: Vec<String>,
-    car: CarProfile,
+    pub car: CarProfile,
     /// "es" | "en"; `None` follows the browser.
     language: Option<String>,
     /// The cert this request came in with; `None` in dev mode.
@@ -35,7 +35,7 @@ pub struct UserState {
 /// The fuel planner's car settings. Every field is unset until the user saves
 /// them once; the client fills in defaults.
 #[derive(Debug, Serialize, Deserialize)]
-struct CarProfile {
+pub struct CarProfile {
     /// "diesel" | "gasolina"
     fuel: Option<String>,
     /// L/100km
@@ -54,7 +54,7 @@ struct CurrentCert {
     not_after: i64,
 }
 
-fn get_user_state(
+pub fn get_user_state(
     conn: &Connection,
     username: &str,
     roles: Vec<String>,

@@ -12,6 +12,7 @@ import {
 	updateTrip,
 } from "./api.js";
 import { actionButton, formatDate, showError } from "./certs_ui.js";
+import { copilotSetupForm } from "./copilot_setup.js";
 import { t } from "./i18n.js";
 import { renderNav } from "./nav.js";
 import { formatDistance, formatDuration } from "./route.js";
@@ -73,7 +74,8 @@ function sharesPanel(trip) {
 	const details = el("details", "fold shares");
 	details.append(el("summary", null, t("Sharing")));
 	const body = el("div");
-	details.append(body);
+	const setup = el("div");
+	details.append(body, setup);
 
 	async function refresh() {
 		const shares = await getTripShares(trip.id);
@@ -137,7 +139,12 @@ function sharesPanel(trip) {
 	}
 
 	details.addEventListener("toggle", () => {
-		if (details.open) refresh().catch((e) => showError(message, e));
+		if (!details.open) return;
+		const onError = (e) => showError(message, e);
+		refresh().catch(onError);
+		getTrip(trip.id)
+			.then(({ copilot }) => setup.replaceChildren(copilotSetupForm(trip.id, copilot, { onError })))
+			.catch(onError);
 	});
 	return details;
 }

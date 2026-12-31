@@ -73,6 +73,12 @@ async fn trip_claim_page(Path(_token): Path<String>) -> Result<Response, AppErro
     load_file_hidden("trip_claim").await
 }
 
+/// Where links to a stop sent from the co-pilot lead: the page lets the driver
+/// choose the app to open it in.
+async fn stop_page(Path(_station): Path<i64>) -> Result<Response, AppError> {
+    load_file_hidden("stop").await
+}
+
 /// `service invite <cn> <label> [--admin]`: prints a one-time enrollment
 /// link. For bootstrapping the first admin, or when nobody can reach the
 /// admin panel. Run from the service's working directory.
@@ -255,6 +261,7 @@ async fn main() {
         .route("/", get(|| async { Redirect::to("/files/index.html") }))
         .route("/route/{hash}/{id}", get(get_route))
         .route("/trips/claim/{token}", get(trip_claim_page))
+        .route("/stop/{station}", get(stop_page))
         .fallback(not_found)
         .layer(middleware::from_fn(auth::auth_middleware));
 

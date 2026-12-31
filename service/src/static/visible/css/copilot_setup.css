@@ -1,0 +1,69 @@
+/* What a trip's co-pilot offers (copilot_setup.js), on the route page and in "My trips". */
+
+.copilot-setup {
+	margin-top: 8px;
+	font-size: 0.9rem;
+	color: var(--ink);
+}
+
+.copilot-setup > summary {
+	cursor: pointer;
+	padding: 8px 0;
+	font-weight: 600;
+	color: var(--accent);
+}
+
+.copilot-setup form {
+	display: flex;
+	flex-direction: column;
+	gap: 4px;
+}
+
+.copilot-setup p {
+	margin: 0 0 4px;
+	color: var(--muted);
+}
+
+.copilot-setup fieldset {
+	margin: 4px 0;
+	padding: 0;
+	border: 0;
+}
+
+.copilot-setup legend {
+	padding: 4px 0;
+	font-weight: 600;
+}
+
+.copilot-setup label {
+	display: flex;
+	flex-direction: row;
+	align-items: center;
+	gap: 10px;
+	min-height: 40px;
+	font-size: 0.9rem;
+	color: var(--ink);
+}
+
+.copilot-setup input {
+	width: 20px;
+	height: 20px;
+	margin: 0;
+	accent-color: var(--accent);
+}
+
+.copilot-setup .copilot-setup-link {
+	flex-direction: column;
+	align-items: stretch;
+	gap: 4px;
+}
+
+.copilot-setup select {
+	min-height: 44px;
+	padding: 6px 10px;
+	border: 1px solid var(--line);
+	border-radius: var(--radius-sm);
+	background: var(--surface);
+	color: var(--ink);
+	font: inherit;
+}
