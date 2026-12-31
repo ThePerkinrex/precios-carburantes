@@ -32,6 +32,7 @@ import { addMenuControl } from "./map_menu.js";
 import { getLogos } from "./logos.js";
 import { createTripAlternativesPanel } from "./trip_alternatives.js";
 import { MyStations } from "./my_stations.js";
+import { createCopilot } from "./copilot.js";
 import { Detours, detourText } from "./detours.js";
 import { arrivalTime, planStops, statusAt } from "./fuel_planner.js";
 import { LOCALE, t } from "./i18n.js";
@@ -70,7 +71,8 @@ async function findTrip(hash, routeIdx, tripId) {
 }
 
 function setTripInUrl(hash, routeIdx, tripId) {
-	history.replaceState(null, "", routePageUrl(hash, routeIdx, tripId));
+	// The fragment says whether the co-pilot is on.
+	history.replaceState(null, "", routePageUrl(hash, routeIdx, tripId) + location.hash);
 }
 
 async function load() {
@@ -172,6 +174,18 @@ async function load() {
 
 	let station_filter = state.filter;
 	const blacklist = new StationBlacklist(loadedTrip?.blacklist ?? []);
+
+	const copilot = createCopilot(map, {
+		route,
+		id: `${hash}:${route_idx}`,
+		detours,
+		getStations: usableStations,
+		getCar: () => carSettings,
+		onToggle: (on) => {
+			if (on) routeOptions?.close();
+			history.replaceState(null, "", location.pathname + location.search + (on ? "#copilot" : ""));
+		},
+	});
 
 	const alternativesPanel = createTripAlternativesPanel({
 		onStationClick: focusStation,
@@ -341,22 +355,29 @@ async function load() {
 		stationsLayer.markers.on("animationend", placeStopBadges);
 	}
 
+	// The ones the plans can use; null while they load.
+	function usableStations() {
+		return (
+			price_data?.filter(
+				(s) =>
+					// Saved stations show whatever the brand filter (stations.js).
+					(station_filter.has(getLogoKey(s, logos, logos_sorted).logoKey) || myStations.isSaved(s.id)) &&
+					!blacklist.has(s.id) &&
+					!myStations.isHidden(s.id) &&
+					Number.isFinite(s.distance_along_route),
+			) ?? null
+		);
+	}
+
 	async function reloadStops() {
+		copilot.refresh();
 		const token = ++plansToken;
 		if (!carSettings) return;
-		if (!price_data) {
+		const stations = usableStations();
+		if (!stations) {
 			alternativesPanel.update({ plans: [], diagnosis: { reason: "loading" } }, departure);
 			return;
 		}
-
-		const stations = price_data.filter(
-			(s) =>
-				// Saved stations show whatever the brand filter (stations.js).
-				(station_filter.has(getLogoKey(s, logos, logos_sorted).logoKey) || myStations.isSaved(s.id)) &&
-				!blacklist.has(s.id) &&
-				!myStations.isHidden(s.id) &&
-				Number.isFinite(s.distance_along_route),
-		);
 
 		const plan = (k) =>
 			planStops(stations, {
@@ -431,6 +452,8 @@ async function load() {
 			if (open && isPhone()) alternativesPanel.minimize();
 		},
 	});
+
+	if (location.hash === "#copilot") copilot.setOn(true);
 
 	// Box at the top of the plans sheet: which saved trip this is, and
 	// saving / renaming / sharing it.

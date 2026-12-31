@@ -1,0 +1,354 @@
+/* Route page: co-pilot mode (copilot.js). Tokens are in theme.css. */
+
+.copilot-toggle {
+	width: auto;
+	padding: 0 16px;
+	font: 600 0.95rem var(--font);
+	white-space: nowrap;
+}
+
+/* The rest of the route page steps aside. The station markers are hidden,
+   not removed: removing them would change the saved brand filter. */
+.copilot .trip-alternatives-panel,
+.copilot .leaflet-marker-pane,
+.copilot .leaflet-shadow-pane,
+.copilot .leaflet-popup-pane,
+.copilot .leaflet-top .leaflet-control:not(.copilot-toggle) {
+	display: none;
+}
+
+.copilot-sheet,
+.copilot-sheet * {
+	box-sizing: border-box;
+}
+
+.copilot-sheet {
+	position: fixed;
+	inset: auto 0 0;
+	z-index: 1000;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	max-height: 75dvh;
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	padding: 14px 16px calc(12px + env(safe-area-inset-bottom, 0px));
+	border-radius: 18px 18px 0 0;
+	background: var(--surface);
+	color: var(--ink);
+	box-shadow: 0 -2px 16px rgba(0, 0, 0, 0.2);
+	font: 0.95rem/1.4 var(--font);
+}
+
+.copilot-sheet button,
+.copilot-sheet input {
+	font: inherit;
+	color: inherit;
+}
+
+.copilot-sheet button,
+.copilot-sheet a {
+	cursor: pointer;
+}
+
+.copilot-sheet :focus-visible,
+.copilot-recentre:focus-visible {
+	outline: 3px solid var(--accent);
+	outline-offset: 2px;
+}
+
+.copilot-sheet p {
+	margin: 0;
+}
+
+.copilot-status,
+.copilot-note {
+	font-size: 0.88rem;
+	color: var(--muted);
+}
+
+.copilot-note.urgent {
+	color: var(--up-ink);
+	font-weight: 600;
+}
+
+.copilot-title {
+	margin: 0;
+	font-size: 1rem;
+	font-weight: 700;
+}
+
+.copilot-when {
+	display: flex;
+	gap: 6px;
+}
+
+.copilot-when button {
+	flex: 1 1 0;
+	min-height: 48px;
+	padding: 4px;
+	border: 1px solid var(--line);
+	border-radius: var(--radius-sm);
+	background: none;
+	font-size: 0.88rem;
+	font-weight: 600;
+	line-height: 1.15;
+}
+
+.copilot-when button[aria-pressed="true"] {
+	background: var(--ink);
+	border-color: var(--ink);
+	color: var(--surface);
+}
+
+.copilot-board {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	padding: 12px 16px;
+	border-radius: 14px;
+	background: var(--board);
+	color: #ffffff;
+}
+
+.copilot-board h2 {
+	margin: 0;
+	font-size: 1.25rem;
+	line-height: 1.2;
+	overflow-wrap: anywhere;
+}
+
+.copilot-board p {
+	font-size: 0.88rem;
+	color: var(--board-text);
+}
+
+.copilot-far {
+	flex: none;
+	text-align: right;
+}
+
+.copilot-far b {
+	font: 700 2.6rem/1 var(--font-sign);
+	font-variant-numeric: tabular-nums;
+	white-space: nowrap;
+	color: var(--led);
+}
+
+.copilot-actions {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 8px;
+}
+
+.copilot-actions > * {
+	flex: 1 1 0;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	min-height: 48px;
+	padding: 6px 10px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: none;
+	font-size: 0.9rem !important;
+	font-weight: 600;
+	line-height: 1.15;
+	color: var(--ink);
+	text-align: center;
+	text-decoration: none;
+}
+
+.copilot-actions .primary {
+	flex: 1 1 100%;
+	border-color: var(--accent);
+	background: var(--accent);
+	color: var(--accent-ink);
+}
+
+.copilot-actions img {
+	width: 22px;
+	height: 22px;
+}
+
+.copilot-row {
+	display: flex;
+	align-items: center;
+	justify-content: space-between;
+	gap: 12px;
+	min-height: 44px;
+	padding: 0;
+	border: 0;
+	border-top: 1px solid var(--line);
+	background: none;
+	text-align: left;
+}
+
+.copilot-row > b {
+	color: var(--accent);
+}
+
+.copilot-ask {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 8px;
+	padding: 10px 12px;
+	border-radius: 12px;
+	background: var(--info-bg);
+	color: var(--info-ink);
+}
+
+.copilot-ask span {
+	flex: 1 1 100%;
+	font-weight: 600;
+}
+
+.copilot-ask button {
+	flex: 1;
+	min-height: 44px;
+	border: 1px solid currentColor;
+	border-radius: var(--radius-sm);
+	background: none;
+	font-weight: 600;
+}
+
+.copilot-done {
+	min-height: 48px;
+	border: 0;
+	border-radius: 12px;
+	background: var(--accent);
+	font-weight: 600;
+}
+
+.copilot-sheet .copilot-done {
+	color: var(--accent-ink);
+}
+
+.copilot-options {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+	margin: 0;
+	padding: 0;
+	list-style: none;
+}
+
+.copilot-options button {
+	display: flex;
+	justify-content: space-between;
+	gap: 12px;
+	width: 100%;
+	min-height: 56px;
+	padding: 8px 12px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: none;
+	text-align: left;
+}
+
+.copilot-options button[aria-pressed="true"] {
+	border-color: var(--accent);
+	box-shadow: 0 0 0 1px var(--accent);
+}
+
+.copilot-options small {
+	display: block;
+	color: var(--muted);
+}
+
+.copilot-options span:last-child {
+	flex: none;
+	text-align: right;
+}
+
+.copilot-car {
+	display: flex;
+	flex-direction: column;
+	gap: 8px;
+}
+
+.copilot-stepper {
+	display: flex;
+	gap: 8px;
+	margin-bottom: 6px;
+}
+
+.copilot-stepper button {
+	flex: none;
+	width: 60px;
+	height: 56px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: none;
+	font-size: 1.5rem;
+}
+
+.copilot-sheet .copilot-stepper input {
+	flex: 1;
+	min-width: 0;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+	background: var(--surface-muted);
+	font: 700 2rem/1 var(--font-sign);
+	text-align: center;
+}
+
+.copilot-recentre {
+	position: fixed;
+	top: calc(62px + env(safe-area-inset-top, 0px));
+	left: 50%;
+	z-index: 1000;
+	transform: translateX(-50%);
+	min-height: 44px;
+	padding: 0 18px;
+	border: 0;
+	border-radius: var(--radius-pill);
+	background: var(--accent);
+	color: var(--accent-ink);
+	box-shadow: var(--shadow-strong);
+	font: 600 0.95rem var(--font);
+	cursor: pointer;
+}
+
+/* The stop, with its price. */
+.copilot-pin {
+	position: absolute;
+	transform: translate(-50%, calc(-100% - 8px));
+	padding: 7px 10px;
+	border-radius: 8px;
+	background: var(--board);
+	box-shadow: 0 0 0 2px #ffffff, 0 2px 8px rgba(0, 0, 0, 0.4);
+	color: var(--led);
+	font: 700 20px/1 var(--font-sign);
+	white-space: nowrap;
+}
+
+.copilot-pin::after {
+	content: "";
+	position: absolute;
+	top: 100%;
+	left: 50%;
+	margin-left: -8px;
+	border: 8px solid transparent;
+	border-top-color: var(--board);
+}
+
+/* Room for the map's credits above the sheet. */
+@media (max-width: 639px) {
+	.copilot .leaflet-bottom {
+		bottom: var(--copilot-sheet, 0px);
+	}
+}
+
+@media (min-width: 640px) {
+	.copilot-sheet {
+		inset: auto 16px 20px auto;
+		width: 380px;
+		max-height: calc(100dvh - 100px);
+		border: 1px solid var(--line);
+		border-radius: 18px;
+		box-shadow: var(--shadow);
+	}
+}
